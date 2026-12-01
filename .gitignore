@@ -34,3 +34,6 @@ Thumbs.db
 
 # Third-party skills: not ours to publish. Reinstall them with the commands in SPEC §2 (skills-lock.json pins them).
 /.claude/skills/
+
+# Claude Code settings for this PC only (model, permissions).
+/.claude/settings.local.json

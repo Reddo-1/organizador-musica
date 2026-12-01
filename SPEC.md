@@ -58,8 +58,8 @@ Después, en cada fase:
 - [ ] **C. Inertia + Vue** (starter kit oficial). Es la opción con más libertad (una SPA) y aproximadamente el doble de trabajo. Es donde las skills de diseño y animación rinden más.
 
 **Base de datos**
-- [x] **SQLite**: un solo archivo, sin servidor y con copias de seguridad triviales.
-- [ ] **PostgreSQL**: si quieres practicar con él. Las copias pasarían a hacerse con `pg_dump`.
+- [ ] **SQLite**: un solo archivo, sin servidor y con copias de seguridad triviales.
+- [x] **PostgreSQL**: si quieres practicar con él. Las copias pasarían a hacerse con `pg_dump`. *Decidido el 2026-12-01; hasta la Fase 8 la app sigue en SQLite. Va en Docker en los dos PCs y usa funciones propias de PostgreSQL, así que deja de funcionar con SQLite.*
 
 > Claude Code: usa las opciones marcadas. Si algo de esta spec depende de la opción, aplica la variante correspondiente.
 
@@ -70,6 +70,8 @@ Después, en cada fase:
 App web **local**, de **un solo usuario** y **sin login**, para un DJ de drum and bass (con gusto principal en neuro, deep y techstep) con unos 150–300 temas en Windows. Sirve para catalogar los temas, filtrarlos con rangos y exportar playlists `.m3u8` para rekordbox.
 
 Flujo de uso: **escanear carpeta → clasificar → filtrar y generar → exportar .m3u8 → importarlo en rekordbox** (este último paso es manual).
+
+Es una herramienta para **organizar** la música (por ejemplo, subgénero neurofunk y percusión 2step) y llevar esa organización a rekordbox, no para montar sets (decidido el 2026-12-01; la Fase 9 lo aplica).
 
 ### Fuera de alcance
 - **IMPORTANT: la app nunca modifica, mueve, renombra ni borra archivos de audio, ni escribe sus etiquetas. Solo los lee.**
@@ -89,6 +91,13 @@ Flujo de uso: **escanear carpeta → clasificar → filtrar y generar → export
   En PowerShell hay que escribir `~` en vez de `^`, porque PowerShell se come el `^`.
 - Lectura de etiquetas: `james-heinrich/getid3`.
 - Opcional: **ffmpeg** para escuchar AIFF en el navegador. Ya está instalado en mi PC, pero fuera del PATH; su ruta se indica en `.env`.
+- Añadidos con el plan del 2026-12-01, cada uno en su fase:
+  - PostgreSQL en Docker (Fase 8);
+  - wavesurfer.js 7 (Fase 11);
+  - fpcalc, de Chromaprint (Fases 14 y 15);
+  - Python con onnxruntime y librosa, gestionado con uv (Fase 15).
+
+  La Fase 15 consulta además tres servicios externos: AcoustID, MusicBrainz y Discogs.
 
 ### Herramientas de Claude Code (se instalan en la Fase previa)
 
@@ -392,6 +401,99 @@ Página con la cola de temas, la ficha y los atajos.
 Copias diarias, botón Copia ahora y comando `music:import-legacy`.
 *Hecho cuando:* existe la copia del día, e importo el `musica.db` de la versión Python y veo mis clasificaciones.
 
+### Fases 7–15 (plan del 2026-12-01)
+
+Salen del documento «Plan — App de música (rehacer)» y de las decisiones tomadas con el usuario el 2026-12-01. En cada fase: tests Pest de cada servicio nuevo, recorrido de «Hecho cuando» con Playwright sobre las demos, capturas a 1440 px en oscuro y en claro, `break-ui` si hay UI y `/code-review` en nivel medio antes del commit.
+
+**Fase 7 — Puesta a punto**
+- Playwright MCP registrado en la ruta nueva del proyecto (`~/desarrollo/proyectos_varios/organizador-musica`).
+- Las herramientas de `.playwright-mcp/tools/` calculan su ruta en vez de llevarla escrita.
+- Versiones menores al día (Laravel 13.44, Filament 5.12, getID3 1.9.28, Pest 5.3.7…).
+- Modelo de Claude Code y ESTADO.md al día.
+
+*Hecho cuando:* `/mcp` muestra *playwright* conectado, las dos demos arrancan y `php artisan test` pasa.
+
+**Fase 8 — PostgreSQL en Docker**
+- `compose.yaml` en el repo con PostgreSQL (versión mayor fijada) y los datos en un volumen de Docker. Es el mismo en los dos PCs, y Docker Desktop tiene que estar abierto para usar la app y para los tests.
+- Solo PostgreSQL, usando sus funciones:
+  - `unaccent`, para buscar sin tildes;
+  - `pg_trgm`, para encontrar títulos parecidos;
+  - collations ICU, para que los nombres de etiquetas, géneros y presets no distingan mayúsculas ni tildes.
+- SQLite queda solo para leer el `musica.db` de la v1.
+- Tests sobre una base de datos de PostgreSQL propia.
+- Copias con `pg_dump` dentro del contenedor (se guardan las 10 últimas), y cómo restaurarlas en otro PC.
+- `composer setup`, `.env.example`, README y SPEC §5.10 al día.
+
+*Hecho cuando:*
+- pasan los tests en PostgreSQL;
+- buscar «cancion» encuentra «Canción»;
+- «Neurofunk» y «neurofunk» son la misma etiqueta;
+- «Copia ahora» deja una copia que se restaura en una base vacía.
+
+**Fase 9 — Organizar, no montar sets**
+- Biblioteca pasa a ser la página de inicio (`/`).
+- Generar se queda en filtros, resultados y exportar. Se quitan la curva de energía, el orden y el editor de la setlist; el historial de playlists se mantiene.
+- «Exportar todas» escribe un `.m3u8` por cada filtro guardado (por ejemplo, «Neurofunk · 2step») en la carpeta de playlists y sobrescribe los anteriores. Nunca borra otros archivos de esa carpeta.
+
+*Hecho cuando:* la app abre en Biblioteca, y exporto todos mis filtros guardados de una vez y rekordbox los importa.
+
+**Fase 10 — Pulido visual**
+Sin TailAdmin y dentro del estilo «true-black flat». Se revisan todas las pantallas con `design-taste-frontend` (app-screens), `emil-design-eng` y `break-ui`, y antes de tocar nada se presenta la lista de cambios para que el usuario la apruebe. Objetivos:
+- que no parezca un panel de gestión, sino una herramienta de DJ;
+- mejor densidad y espaciado;
+- más movimiento y respuesta: transiciones y confirmaciones cortas, que respetan `prefers-reduced-motion`.
+
+*Hecho cuando:* apruebo la lista y las capturas de antes y después, en oscuro y en claro, a 1440 y a 390 px.
+
+**Fase 11 — Reproductor**
+Tarjeta nueva con wavesurfer.js 7 en Clasificar y, en versión compacta, en el dock de Biblioteca.
+- La onda usa picos calculados con ffmpeg la primera vez y guardados en `storage`, también para AIFF.
+- De fondo, la carátula de las etiquetas difuminada (lisa si no hay).
+- Título, artista, badge de energía, onda en violeta, tiempos con números tabulares y los atajos a la vista.
+- Volumen al 25 % la primera vez; después recuerda el último, en el navegador. El deslizador sigue una curva al cuadrado.
+- Autoplay al cambiar de tema (Guardar y siguiente, Ctrl+Enter, Anterior, Siguiente o clic en la cola), con un interruptor que se recuerda.
+- Espacio pausa y reanuda; ← y → saltan 16 compases según el BPM del tema, o 10 s si no tiene. Los atajos no actúan mientras se escribe en un campo, y no hay atajos para el rol.
+
+*Hecho cuando:*
+- arranca con el volumen bajo;
+- salto a mitad de un MP3 y de un AIFF;
+- clasifico 5 temas seguidos con el teclado y cada uno suena solo.
+
+**Fase 12 — Datos de rekordbox**
+Importar el XML de colección de rekordbox (ruta en Ajustes, botón y comando), en solo lectura y emparejando por ruta.
+- Datos: BPM, key, cues, sello, fecha de alta (da el año de descubrimiento si falta), comentario y color.
+- El BPM y la key de rekordbox sustituyen a los de las etiquetas, pero no a los corregidos a mano en la app; se guarda de dónde sale cada valor.
+- El comentario va aparte de las notas; el color se ve como un punto y sirve de filtro; las cues se ven sobre la onda.
+- En la fase se decide si ← y → saltan entre cues.
+
+*Hecho cuando:* importo un XML exportado de rekordbox y veo sus datos en los temas, y una corrección mía sigue ahí tras reimportar.
+
+**Fase 13 — Estadísticas**
+Tabla cruzada subgénero × percusión: cada celda dice cuántos temas tienen las dos etiquetas y abre la Biblioteca con ese filtro.
+
+*Hecho cuando:* veo cuántos temas Neurofunk · 2step tengo y llego a ellos con un clic.
+
+**Fase 14 — Calidad de archivos**
+- Con ffmpeg: corte de frecuencias (posible transcode), sonoridad (LUFS y true peak) y espectrograma, guardado en `storage/app/spectrograms/{id}.png`.
+- Duplicados por huella (fpcalc, Chromaprint) y por títulos parecidos (`pg_trgm`). Solo se listan.
+- El reproductor iguala el volumen entre temas con la sonoridad medida, con un interruptor.
+- Se analiza con un botón con progreso o con un comando. Los umbrales se calibran con temas reales.
+
+*Hecho cuando:* detecta un transcode y un duplicado de prueba, y el reproductor iguala dos temas con sonoridad distinta.
+
+**Fase 15 — Conector de IA y Revisión**
+Claude Code, lanzado a mano con el plan Pro, propone año, sello, subgénero, energía y percusión. Nada se aplica sin pasar por Revisión hasta que se elija una política.
+- Comandos:
+  - `music:pending`: los temas pendientes con sus datos y métricas;
+  - `music:propose`: guarda las propuestas, cada campo con su valor, su estado (found, inferred o unknown), su confianza y la URL de origen. El año y el sello solo se aceptan con URL.
+- Fuentes: AcoustID (huella con fpcalc), MusicBrainz (con la URL del repo como contacto) y Discogs, con las claves en `.env`. La búsqueda web de Claude Code solo para huecos y conflictos.
+- Percusión: el código del chat (método en `claude/patrones-percusion-dnb.md`), adaptado a un script de Python gestionado con uv (HTDemucs en ONNX y librosa). Solo elige entre las etiquetas de percusión que ya existen.
+- Energía: se compara con 3–5 temas de referencia que el usuario puntúa a mano.
+- Una skill de Claude Code analiza los pendientes, y la pantalla Revisión muestra un tema cada vez para aceptar o corregir cada propuesta con una tecla.
+- Se programa en este PC con datos de prueba y servicios simulados. La medición se hace en el PC de la música, con 20–30 temas ya clasificados.
+
+*Hecho cuando:* sé qué porcentaje acierta en cada campo y cuánto del límite del plan Pro gasta una tanda, y he elegido la política de autoaplicado y el modelo de las tandas.
+
 ---
 
 ## 9. Prompts para pegar en Claude Code
@@ -418,6 +520,8 @@ Al terminar ejecuta los tests y enséñame la salida. Si la fase tiene UI, verif
 Playwright y enséñame las capturas. Comprueba uno a uno los puntos de "Hecho cuando".
 ```
 
+Modelo (decidido el 2026-12-01, con el plan Pro): `/model opusplan`, que usa Opus en modo plan y Sonnet al ejecutar. Esfuerzo medio, una fase por sesión y `/clear` entre fases.
+
 **Revisión al cerrar cada fase** (opcional):
 ```
 /code-review
@@ -426,7 +530,4 @@ Playwright y enséñame las capturas. Comprueba uno a uno los puntos de "Hecho c
 ---
 
 ## Ideas para más adelante (no implementar ahora)
-- Importar BPM, key y cues desde el XML de colección de rekordbox.
-- Detectar duplicados y posibles transcodes (MP3 de baja calidad real).
-- Sugerir el siguiente tema por key Camelot compatible y BPM cercano.
-- Estadísticas de la biblioteca: distribución de energía, de años, etc.
+Las ideas de esta lista pasaron al plan del 2026-12-01: rekordbox (Fase 12), estadísticas (Fase 13) y duplicados y transcodes (Fase 14). «Sugerir el siguiente tema por key Camelot y BPM» y «Encadenar por key» se descartaron porque la app es para organizar, no para montar sets.

@@ -1,13 +1,13 @@
 # Estado del proyecto
 
-Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-10-20. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
+Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-12-01. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
 
 ## Primero: abre la sesión en la carpeta del proyecto
 
-Playwright MCP está registrado en el ámbito *local* de `/home/ricardo/proyectos_varios/organizador-musica`. Las sesiones anteriores se abrieron en `~/proyectos_varios`, la carpeta padre, y por eso no tenían las herramientas `mcp__playwright__*`. Comprobado el 2026-10-19: `claude mcp list` desde el proyecto da `playwright … ✔ Connected` y desde la carpeta padre no aparece.
+El proyecto está en `/home/ricardo/desarrollo/proyectos_varios/organizador-musica`. Antes estaba en `~/proyectos_varios/organizador-musica`, y el 2026-12-01 Playwright MCP se volvió a registrar, en ámbito *local*, en la ruta nueva. Si el proyecto se mueve otra vez, hay que repetirlo (ver «Playwright MCP en este proyecto»).
 
 - Si las herramientas `mcp__playwright__browser_*` no están, la sesión no está abierta en esta carpeta. Comprueba con `/mcp`, o con `~/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude mcp list` desde la carpeta (el `claude` del PATH es el de Windows y mira otra configuración).
-- La memoria automática de las sesiones anteriores está guardada con la clave de la carpeta padre y no se carga aquí. Lo que importa de ella está en este archivo y en CLAUDE.md.
+- La memoria automática va con la clave de la carpeta del proyecto: la de antes del traslado no se carga aquí. Lo que importa está en este archivo y en CLAUDE.md.
 - El usuario es Ricardo: DJ de drum and bass (neuro, deep y techstep) que usa rekordbox en Windows. Escribe en español y trabaja por fases con la spec, comprobando él los «Hecho cuando».
 
 ## Qué está hecho
@@ -33,21 +33,51 @@ Sin comprobar, porque en este PC no se puede:
 
 Las capturas de cada fase están en `.playwright-mcp/capturas/{fase-0,fase-2,…,fase-6,break-ui,usabilidad}/`.
 
+## Plan en curso: Fases 7–15 (2026-12-01)
+
+Están en SPEC.md §8, con su «Hecho cuando». Salen del documento «Plan — App de música (rehacer)», revisado con el usuario en tres rondas de preguntas. En resumen:
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 7 | Puesta a punto: Playwright MCP y herramientas en la ruta nueva, versiones menores y modelo | Empezada: MCP y modelo hechos (ver «Pendiente») |
+| 8 | PostgreSQL en Docker, con sus funciones propias (unaccent, pg_trgm, ICU) | — |
+| 9 | Organizar, no montar sets: Biblioteca de inicio, Generar simplificado y «Exportar todas» | — |
+| 10 | Pulido visual, sin TailAdmin | — |
+| 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | — |
+| 12 | Importar el XML de rekordbox | — |
+| 13 | Tabla subgénero × percusión | — |
+| 14 | Calidad: transcodes, LUFS, espectrograma y duplicados | — |
+| 15 | Conector de IA y Revisión; la medición se hace en el PC de la música | — |
+
+## Modelo de Claude Code y consumo (2026-12-01)
+
+El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
+- **Modelo:** `opusplan` (Opus 5.5 en modo plan y Sonnet 5.5 al ejecutar), en `.claude/settings.local.json`, que no va en git.
+- **Esfuerzo:** medio, que es el valor por defecto en los modelos 5.5.
+- **Explore:** el agente Explore usa Haiku (`.claude/agents/Explore.md`); con suscripción, usaría Opus.
+- **Fable 5.2:** no se usa, porque en Pro se paga aparte con créditos.
+- **Hábitos:**
+  - una fase por sesión y `/clear` entre fases;
+  - capturas en lote con `pw.mjs`, guardadas en disco, abriendo solo las necesarias;
+  - `/code-review` en nivel medio;
+  - ningún subagente que no haga falta.
+
 ## Decisiones que no están en la spec
 
 - **Desarrollo en WSL, no en Windows con Herd.** El PC con la música es otro, Windows con Herd. Todo lo propio de un PC va en `.env` o en Ajustes. README.md explica la instalación allí.
 - **Rutas.** La BD guarda rutas de Windows (`C:\…`). `App\Support\LocalPath` es el único sitio que las traduce a `/mnt/c/…` en WSL. Se detecta solo; `MUSIC_WSL` en `.env` lo fuerza.
 - **Añadidos para poder llevar la app a otro PC**: `music:relocate-folder {antes} {ahora}` y la sección de Ajustes «Mover la biblioteca» (`LibraryRelocator`). El usuario pidió que la app fuera «escalable/transferible».
-- **Inicio.** «Generar playlist» se sirve en `/`.
+- **Inicio.** «Generar playlist» se sirve en `/`. En la Fase 9 pasa a ser Biblioteca.
 - **Elegir carpeta.** Un navegador no da la ruta absoluta de una carpeta (`webkitdirectory` solo da rutas relativas), así que el botón de carpeta de los campos de Escanear y Ajustes abre un explorador propio: `FolderBrowser` (servicio) + `App\Livewire\FolderPicker` + el trait `App\Filament\Concerns\PicksFolders`. Lista unidades y carpetas del PC donde corre la app (en WSL, `/mnt/x` se ve como `X:\`), solo nombres de carpetas.
 - **Pedido por el usuario el 2026-10-20:** contenido a todo el ancho (`maxContentWidth(Width::Full)`), ▶ en cada fila de Biblioteca con un reproductor fijo abajo (`filament.songs.dock`), formato del archivo (MP3/AIFF…) junto al título en Biblioteca y en la setlist, «Generar» encima de los filtros con su atajo Ctrl+Enter a la vista, «Clasificar los nuevos» tras un escaneo y el número de temas de cada etiqueta enlazado a la Biblioteca filtrada.
 - **README** (2026-10-20): pensado para cualquiera que llegue al repo, lo más sencillo posible. Las capturas de `docs/screenshots/` salen de la demo con los artistas cambiados por nombres inventados, para no atribuir temas falsos a artistas reales.
-- **Descartado por el usuario (2026-10-20):** Espacio para reproducir y autoplay en Clasificar, y atajos de teclado para el rol.
+- **Descartado por el usuario (2026-10-20):** Espacio para reproducir y autoplay en Clasificar, y atajos de teclado para el rol. El 2026-12-01 decidió recuperar Espacio y el autoplay, con un interruptor, en la Fase 11. Los atajos para el rol siguen descartados.
+- **Organizar, no montar sets (2026-12-01).** El usuario no quiere montar setlists con la app, solo organizar la música (por ejemplo, subgénero neurofunk y percusión 2step). Por eso se descartaron «Siguiente tema» y «Encadenar por key», y en la Fase 9 Generar pierde la curva de energía, el orden y el editor de la setlist.
 - **Diseño.** Estilo «true-black flat» (`.taste-skill/direction.json`): fondo #000, tarjetas #111 y paneles anidados #2a2a2a. El violeta queda para las acciones principales. Los colores de energía, roles y categorías están en `app/Support/Palette.php`.
 
 ## Playwright MCP en este proyecto
 
-Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodejs/node.exe"` con `C:\Program Files\nodejs\node_modules\npm\bin\npx-cli.js @playwright/mcp@latest --output-dir \\wsl.localhost\Ubuntu\home\ricardo\proyectos_varios\organizador-musica\.playwright-mcp`.
+Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodejs/node.exe"` con `C:\Program Files\nodejs\node_modules\npm\bin\npx-cli.js @playwright/mcp@latest --output-dir \\wsl.localhost\Ubuntu\home\ricardo\desarrollo\proyectos_varios\organizador-musica\.playwright-mcp`. Para registrarlo de nuevo, desde la carpeta del proyecto: `claude mcp add-json playwright '<json>' --scope local`, con el binario de la extensión de VS Code.
 
 - Abre el Chrome de Windows **con ventana** (sin `--headless`) y con perfil persistente: el usuario lo ve. Si da «browser is already in use», hay otra ventana de Chrome del MCP abierta; ciérrala o llama a `browser_close`.
 - Chrome en Windows llega a los servidores de WSL por `http://localhost:PUERTO`, aunque estén escuchando en 127.0.0.1.
@@ -86,7 +116,12 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 
 ## Pendiente
 
-1. **En el PC con la música:** instalar Herd, clonar https://github.com/Reddo-1/organizador-musica, `composer setup`, poner `FFMPEG_BINARY` en `.env` con la ruta a su `ffmpeg.exe`, `php artisan music:import-legacy "C:\…\musica.db"`, Escanear y elegir en Ajustes la carpeta de playlists. Luego comprobar que rekordbox importa un `.m3u8`.
+0. **Terminar la Fase 7.** El 2026-12-01 ya se hicieron dos cosas: registrar Playwright MCP en la ruta nueva y configurar el modelo. Falta:
+   - quitar la ruta vieja de `.playwright-mcp/tools/` (`demo.sh`, `serve-demo.sh`, `serve-worst.sh` y `pw.mjs`), haciendo que calculen la suya;
+   - actualizar las versiones menores;
+   - comprobar `/mcp` y que arrancan las dos demos.
+1. **En el PC con la música:** instalar Herd, clonar https://github.com/Reddo-1/organizador-musica, `composer setup`, poner `FFMPEG_BINARY` en `.env` con la ruta a su `ffmpeg.exe`, `php artisan music:import-legacy "C:\…\musica.db"`, Escanear y elegir en Ajustes la carpeta de playlists. Luego comprobar que rekordbox importa un `.m3u8`. Desde la Fase 8 hace falta además Docker Desktop. Más adelante, el usuario traerá:
+   - un XML de colección exportado de rekordbox (Fase 12);
+   - para la Fase 15: una copia de `musica.db`, el código y el documento de percusión del chat (`claude/patrones-percusion-dnb.md`), una clave de AcoustID, un token de Discogs y Claude Code instalado en ese PC.
 2. **Skills en el otro PC:** `.claude/skills/` no está en el repo (son de terceros, sin su licencia). Reinstálalas con los dos comandos de SPEC §2; `skills-lock.json` fija sus versiones.
 3. **GitHub:** repo público https://github.com/Reddo-1/organizador-musica (`gh` en `~/.local/bin`, con sesión de Reddo-1). Se sube solo `main`. La rama local `backup/antes-de-reescribir` guarda el historial de antes de quitar las líneas `Co-Authored-By` y las skills: no la subas nunca.
-4. **Ideas futuras de la spec**, sin empezar: importar BPM, key y cues del XML de colección de rekordbox.
