@@ -21,7 +21,8 @@ it('lists each view in library order', function () {
 
 it('narrows the view by artist, title or path', function () {
     $kanine = Song::factory()->create(['artist' => 'Kanine', 'title' => 'Sundown']);
-    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido']);
+    // An explicit path: the factory's default one carries a random artist, which could be "Kanine" and match the search.
+    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'path' => 'C:\DNB\Phibes\Ruido.mp3']);
     $byPath = Song::factory()->create(['artist' => 'Rova', 'title' => 'Niebla', 'path' => 'C:\DNB\Kanine remixes\x.mp3']);
 
     expect($this->queue->ids(ClassificationQueue::ALL, 'kanine'))->toBe([$kanine->id, $byPath->id])
