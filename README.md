@@ -24,6 +24,8 @@ Le dices dónde está tu música, escuchas cada tema y le pones una energía del
 
 Funciona en tu propio PC, en el navegador, sin cuenta. Solo necesita internet para instalarse.
 
+**¿Ya tenías una versión anterior en el PC?** Antes de empezar, borra todos sus restos: mira [Si ya tenías una versión anterior](#si-ya-tenías-una-versión-anterior).
+
 1. Instala **[Laravel Herd](https://herd.laravel.com)** (es gratis). Trae PHP, Composer y Node, que es lo que la app necesita.
 2. Instala **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (también gratis) y ábrelo. La base de datos, PostgreSQL, corre en un contenedor suyo.
 3. Descarga este proyecto dentro de la carpeta `Herd` de tu usuario (`C:\Users\TU_USUARIO\Herd`). Puedes hacerlo con *Code → Download ZIP* en esta página y descomprimirlo ahí, o con:
@@ -47,6 +49,15 @@ FFMPEG_BINARY='C:\ffmpeg\bin\ffmpeg.exe'
 El resto de formatos (MP3, WAV, FLAC, M4A, OGG) se escuchan sin nada más.
 
 ¿Sin Herd? Vale cualquier PHP 8.4 o superior con Composer y Node (y Docker): `composer setup` y después `php artisan serve`, y se abre en http://localhost:8000.
+
+## Si ya tenías una versión anterior
+
+Las primeras versiones de esta app guardaban los datos en un archivo SQLite; la actual usa PostgreSQL en Docker. Si en el PC quedan restos de una versión anterior, **bórralos todos antes de instalar**, para que no se mezclen con los de ahora:
+
+- **De una versión anterior de esta app**, en su carpeta: `database\database.sqlite` (y `database.sqlite-wal` y `database.sqlite-shm`, si están), los archivos `.sqlite` de `storage\app\backups` y el archivo `.env`. `composer setup` crea un `.env` nuevo, pero solo si no hay uno: con el viejo, que apunta a SQLite, falla al preparar la base de datos. Vuelve a poner en el nuevo lo que fuera tuyo (por ejemplo, `FFMPEG_BINARY`).
+- **De la versión en Python**: lo que quede de ella, con su `musica.db`. Antes, importa ese `musica.db` (mira «Traer tu biblioteca de otro sitio») y comprueba que están todos los temas.
+
+Lo que clasificaste en la versión con SQLite no pasa a la actual: vuelves a empezar con *Escanear*. Tu música y los `.m3u8` que ya exportaste no se tocan.
 
 ## Copias de seguridad
 
