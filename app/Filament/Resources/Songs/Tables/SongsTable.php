@@ -132,6 +132,8 @@ final class SongsTable
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('artist')->orderBy('title'))
             ->searchPlaceholder('Artista, título, key o ruta')
+            // Ignoring case and accents ("cancion" finds "Canción"), which the columns' own search does not.
+            ->searchUsing(fn (Builder $query, string $search): Builder => $query->matchingText($search))
             ->filters(self::filters())
             ->filtersFormColumns(2)
             ->toolbarActions([

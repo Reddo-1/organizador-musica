@@ -21,12 +21,10 @@ class Genre extends Model
         return $this->hasMany(Song::class);
     }
 
-    /** Finds a genre ignoring case: "drum and bass" is "Drum and Bass" (SPEC §4). */
+    /** Finds a genre ignoring case and accents: "drum and bass" is "Drum and Bass" (SPEC §4). */
     public static function findNamed(string $name): ?self
     {
-        $key = NameKey::of($name);
-
-        return static::query()->get()->first(fn (self $genre): bool => NameKey::of($genre->name) === $key);
+        return static::query()->where('name', NameKey::clean($name))->first();
     }
 
     public static function findOrCreateNamed(string $name): self

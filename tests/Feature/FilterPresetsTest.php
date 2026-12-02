@@ -18,6 +18,16 @@ it('saves, loads, replaces by name and deletes presets', function () {
     expect(FilterPreset::count())->toBe(0);
 });
 
+it('replaces a preset whose name only differs in accents', function () {
+    $presets = app(FilterPresets::class);
+
+    $preset = $presets->save('Sesión de noche', ['energy' => [4, 5]]);
+    $replaced = $presets->save('SESION DE NOCHE', ['energy' => [2, 3]]);
+
+    expect($replaced->is($preset))->toBeTrue()
+        ->and(FilterPreset::count())->toBe(1);
+});
+
 it('needs a name', function () {
     app(FilterPresets::class)->save('  ', []);
 })->throws(InvalidArgumentException::class);

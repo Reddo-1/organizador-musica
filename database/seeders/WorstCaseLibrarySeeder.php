@@ -15,7 +15,10 @@ use Illuminate\Database\Seeder;
  * kind to them. Long Windows paths, long collaborative artist names, accents and other scripts,
  * one-letter names, missing fields, a count of exactly one, and 500 songs with 120 missing.
  *
- *   DB_DATABASE=.playwright-mcp/worst.sqlite php artisan migrate:fresh --seeder=WorstCaseLibrarySeeder
+ * Never over the real database: it empties it. .playwright-mcp/tools/worst.sh runs it over its own
+ * (organizador_worst), which is the same as:
+ *
+ *   DB_DATABASE=organizador_worst php artisan migrate:fresh --seeder=WorstCaseLibrarySeeder
  */
 class WorstCaseLibrarySeeder extends Seeder
 {

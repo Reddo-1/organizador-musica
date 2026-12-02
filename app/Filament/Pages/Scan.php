@@ -31,6 +31,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\HtmlString;
 
@@ -214,6 +215,8 @@ class Scan extends Page implements HasTable
                     ->visibleFrom('md'),
             ])
             ->defaultSort('path')
+            // Ignoring case and accents, as in Biblioteca.
+            ->searchUsing(fn (Builder $query, string $search): Builder => $query->matchingText($search, ['artist', 'title', 'path']))
             ->recordActions([
                 Action::make('relocate')
                     ->label('Reubicar')

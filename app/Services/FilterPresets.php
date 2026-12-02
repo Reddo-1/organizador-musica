@@ -10,7 +10,7 @@ use InvalidArgumentException;
 final class FilterPresets
 {
     /**
-     * Saves the filters under a name; a preset with the same name (ignoring case) is replaced.
+     * Saves the filters under a name; a preset with the same name (ignoring case and accents) is replaced.
      *
      * @param  array<string, mixed>  $filters
      */
@@ -22,7 +22,7 @@ final class FilterPresets
             throw new InvalidArgumentException('El preset necesita un nombre.');
         }
 
-        $existing = FilterPreset::query()->get()->first(fn (FilterPreset $preset): bool => NameKey::of($preset->name) === NameKey::of($name));
+        $existing = FilterPreset::query()->where('name', $name)->first();
         $data = ['name' => $name, 'filters' => $filters];
 
         if ($existing) {

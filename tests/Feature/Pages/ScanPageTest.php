@@ -105,6 +105,16 @@ it('lists missing songs and relocates one onto the renamed file', function () {
         ->and(Song::find($duplicate->id))->toBeNull();
 });
 
+it('searches the missing songs without caring about accents or capitals', function () {
+    $found = Song::factory()->missing()->create(['artist' => 'Rova', 'title' => 'Canción', 'path' => 'C:\DNB\01.mp3']);
+    $other = Song::factory()->missing()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'path' => 'C:\DNB\02.mp3']);
+
+    Livewire::test(Scan::class)
+        ->searchTable('cancion')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other]);
+});
+
 it('removes a missing song from the app only', function () {
     $missing = Song::factory()->missing()->create();
 

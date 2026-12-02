@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use RuntimeException;
 
 /**
  * The settings editable from the UI (SPEC §3). Everything specific to this computer lives here
@@ -110,12 +111,11 @@ class Settings extends Page
                         ]),
                     ]),
                 Section::make('Copias de seguridad')
-                    ->description('Una al día, en la primera visita del día. Se guardan las '.config('music.backups_to_keep').' últimas. Para llevar tu biblioteca a otro PC, copia la más reciente como database/database.sqlite.')
+                    ->description('Una al día, en la primera visita del día, hecha con pg_dump dentro del contenedor de PostgreSQL. Se guardan las '.config('music.backups_to_keep').' últimas. Para llevar tu biblioteca a otro PC, copia allí la más reciente y restáurala con php artisan music:restore (el README lo explica).')
                     ->aside()
                     ->schema([
                         View::make('filament.pages.settings.backups')
                             ->viewData(fn (BackupManager $backups): array => [
-                                'available' => $backups->isAvailable(),
                                 'directory' => $backups->directory(),
                                 'backups' => array_slice($backups->backups(), 0, 5),
                             ]),
@@ -124,9 +124,16 @@ class Settings extends Page
                                 ->label('Copia ahora')
                                 ->color('gray')
                                 ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
-                                ->visible(fn (BackupManager $backups): bool => $backups->isAvailable())
                                 ->action(function (BackupManager $backups): void {
-                                    $file = $backups->backupNow();
+                                    try {
+                                        $file = $backups->backupNow();
+                                    } catch (RuntimeException $exception) {
+                                        // docker not found (DOCKER_BINARY), or the container is not the one in DB_CONTAINER. The message
+                                        // already starts with "No se pudo hacer la copia".
+                                        Notification::make()->title($exception->getMessage())->danger()->send();
+
+                                        return;
+                                    }
 
                                     Notification::make()->title('Copia hecha')->body(basename($file))->success()->send();
                                 }),

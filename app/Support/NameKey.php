@@ -3,9 +3,10 @@
 namespace App\Support;
 
 /**
- * Genre and tag names are unique ignoring case (SPEC §4): "Halftime" and "halftime" are the
- * same tag. SQLite's NOCASE only folds ASCII, so names are compared through this key in PHP,
- * which also folds "Ñ" and "É".
+ * The names of genres, tags and presets are unique ignoring case and accents (SPEC §4):
+ * "Halftime" and "halftime" are the same tag. PostgreSQL does that comparing, through the
+ * und_ci_ai collation of their columns; here the name is only cleaned to be saved. The key is
+ * for what is not a column of those: file names and settings keys, compared in PHP.
  */
 final class NameKey
 {

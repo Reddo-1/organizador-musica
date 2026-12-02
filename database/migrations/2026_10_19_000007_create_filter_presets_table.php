@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('filter_presets', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique()->collation(Schema::getConnection()->getDriverName() === 'sqlite' ? 'NOCASE' : null);
+            $table->string('name')->unique()->collation('und_ci_ai');
             $table->json('filters');
             $table->timestamps();
         });

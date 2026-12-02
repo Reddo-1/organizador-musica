@@ -28,7 +28,7 @@ Respuestas del instalador:
 |---|---|---|---|
 | Starter kit | None | Livewire | Vue |
 | Testing | Pest | Pest | Pest |
-| Base de datos | SQLite | SQLite | SQLite |
+| Base de datos | PostgreSQL | PostgreSQL | PostgreSQL |
 | npm install | Sí | Sí | Sí |
 
 Copia este archivo dentro del proyecto como **`SPEC.md`** y revisa la sección 0.
@@ -59,7 +59,7 @@ Después, en cada fase:
 
 **Base de datos**
 - [ ] **SQLite**: un solo archivo, sin servidor y con copias de seguridad triviales.
-- [x] **PostgreSQL**: si quieres practicar con él. Las copias pasarían a hacerse con `pg_dump`. *Decidido el 2026-12-01; hasta la Fase 8 la app sigue en SQLite. Va en Docker en los dos PCs y usa funciones propias de PostgreSQL, así que deja de funcionar con SQLite.*
+- [x] **PostgreSQL**: si quieres practicar con él. Las copias se hacen con `pg_dump`. *Decidido el 2026-12-01 y en uso desde la Fase 8 (2026-12-02). Va en Docker en los dos PCs y usa funciones propias de PostgreSQL (`unaccent`, `pg_trgm` y una collation ICU), así que no funciona con SQLite. SQLite solo se usa para leer el `musica.db` de la versión 1.*
 
 > Claude Code: usa las opciones marcadas. Si algo de esta spec depende de la opción, aplica la variante correspondiente.
 
@@ -287,9 +287,12 @@ Formato exacto:
 - Renombrar una etiqueta a un nombre que ya existe en la misma categoría la **fusiona**: se mueven sus relaciones a la existente y se borra la vieja.
 - Debe poder cambiarse solo las mayúsculas ("halftime" → "Halftime").
 
-### 5.10 Copias de seguridad (solo con SQLite)
-- Una vez al día, en la primera petición del día: `VACUUM INTO 'storage/app/backups/music_AAAA-MM-DD.sqlite'`. Se conservan las 10 últimas.
-- Botón **Copia ahora** y la ruta de la carpeta de copias, visibles en la página de ajustes.
+### 5.10 Copias de seguridad
+- Una vez al día, en la primera petición del día: `pg_dump` dentro del contenedor de PostgreSQL (`docker exec`), guardado como SQL en `storage/app/backups/music_AAAA-MM-DD.sql`. Se conservan las 10 últimas.
+- Si la copia falla (no se encuentra `docker` o `DB_CONTAINER` no es el contenedor), la app sigue abriendo: el fallo se registra y no se reintenta hasta pasada una hora. Con Docker cerrado no hay base de datos y la app no abre.
+- Botón **Copia ahora** (`music_AAAA-MM-DD_HHMMSS.sql`) y la ruta de la carpeta de copias, visibles en la página de ajustes. Si la copia falla, la notificación dice por qué.
+- Restaurar: `php artisan music:restore {archivo.sql} [--database=otra_base] [--force]`. Carga la copia con `psql` dentro del contenedor y **sustituye todo** lo que hay en esa base de datos (la de la app, o la que se nombre, que tiene que existir y puede estar vacía). Es todo o nada: si el archivo falla a medias, la base queda como estaba. Pide confirmación, salvo con `--force`.
+- En otro PC: instala la app (`composer setup`), copia allí el `.sql` más reciente y ejecuta `php artisan music:restore copia.sql`. Si la copia es de una versión anterior de la app, `php artisan migrate` después.
 
 ### 5.11 Importar la versión Python — `php artisan music:import-legacy {ruta a musica.db}`
 Abre la base de datos vieja **en solo lectura** mediante una conexión SQLite extra en `config/database.php`.

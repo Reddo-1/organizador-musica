@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('tags', function (Blueprint $table) {
             $table->id();
             $table->string('category');
-            $table->string('name')->collation(Schema::getConnection()->getDriverName() === 'sqlite' ? 'NOCASE' : null);
+            $table->string('name')->collation('und_ci_ai');
             $table->timestamps();
 
             $table->unique(['category', 'name']);

@@ -12,6 +12,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** Biblioteca (SPEC §5.6). Songs only come in by scanning, so there is no create page. */
@@ -61,5 +62,11 @@ class SongResource extends Resource
     {
         /** @var Song $record */
         return $record->displayName();
+    }
+
+    /** As in the table of the library: without accents or capitals (see Song::matchingText()). */
+    protected static function applyGlobalSearchAttributeConstraints(Builder $query, string $search): void
+    {
+        $query->matchingText($search, static::getGloballySearchableAttributes());
     }
 }

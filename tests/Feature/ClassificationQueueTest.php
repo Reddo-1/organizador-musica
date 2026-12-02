@@ -29,6 +29,14 @@ it('narrows the view by artist, title or path', function () {
         ->and($this->queue->counts('kanine'))->toBe(['sin-energia' => 2, 'sin-percusion' => 2, 'sin-rol' => 2, 'todas' => 2]);
 });
 
+it('searches without caring about accents or capitals', function () {
+    $song = Song::factory()->create(['artist' => 'Rova', 'title' => 'Canción de cuna', 'path' => 'C:\DNB\Rova\01.mp3']);
+    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'path' => 'C:\DNB\Phibes\02.mp3']);
+
+    expect($this->queue->ids(ClassificationQueue::ALL, 'cancion'))->toBe([$song->id])
+        ->and($this->queue->ids(ClassificationQueue::ALL, 'ROVA CUNA'))->toBe([$song->id]);
+});
+
 it('measures progress as songs with energy out of all songs', function () {
     Song::factory()->count(2)->classified()->create();
     Song::factory()->count(3)->create();

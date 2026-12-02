@@ -75,6 +75,26 @@ it('manages genres in their own tab', function () {
     expect($song->fresh()->genre_id)->toBe($dnb->id);
 });
 
+it('searches tags and genres without caring about accents or capitals', function () {
+    $neurofunk = Tag::findOrCreateNamed('subgenre', 'Neurófunk');
+    $deep = Tag::findOrCreateNamed('subgenre', 'Deep');
+    $dnb = Genre::findOrCreateNamed('Drum and Bass');
+    $jungle = Genre::findOrCreateNamed('Jungle');
+
+    Livewire::test(TagsTable::class, ['category' => 'subgenre'])
+        ->searchTable('NEUROFUNK')
+        ->assertCanSeeTableRecords([$neurofunk])
+        ->assertCanNotSeeTableRecords([$deep])
+        ->searchTable('neuró')
+        ->assertCanSeeTableRecords([$neurofunk])
+        ->assertCanNotSeeTableRecords([$deep]);
+
+    Livewire::test(TagsTable::class, ['category' => TagsTable::GENRES])
+        ->searchTable('DRUM AND')
+        ->assertCanSeeTableRecords([$dnb])
+        ->assertCanNotSeeTableRecords([$jungle]);
+});
+
 it('requires a name', function () {
     Livewire::test(TagsTable::class, ['category' => 'subgenre'])
         ->callAction(TestAction::make('create')->table(), data: ['name' => ''])

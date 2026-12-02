@@ -25,17 +25,20 @@ Le dices dónde está tu música, escuchas cada tema y le pones una energía del
 Funciona en tu propio PC, en el navegador, sin cuenta. Solo necesita internet para instalarse.
 
 1. Instala **[Laravel Herd](https://herd.laravel.com)** (es gratis). Trae PHP, Composer y Node, que es lo que la app necesita.
-2. Descarga este proyecto dentro de la carpeta `Herd` de tu usuario (`C:\Users\TU_USUARIO\Herd`). Puedes hacerlo con *Code → Download ZIP* en esta página y descomprimirlo ahí, o con:
+2. Instala **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (también gratis) y ábrelo. La base de datos, PostgreSQL, corre en un contenedor suyo.
+3. Descarga este proyecto dentro de la carpeta `Herd` de tu usuario (`C:\Users\TU_USUARIO\Herd`). Puedes hacerlo con *Code → Download ZIP* en esta página y descomprimirlo ahí, o con:
    ```
    git clone https://github.com/Reddo-1/organizador-musica
    ```
-3. Abre una terminal en la carpeta `organizador-musica` y escribe:
+4. Abre una terminal en la carpeta `organizador-musica` y escribe:
    ```
    composer setup
    ```
-   Tarda un par de minutos la primera vez.
-4. Abre **http://organizador-musica.test** en el navegador.
-5. Ve a **Escanear**, pulsa el botón de la carpeta para elegir dónde está tu música y pulsa *Escanear carpeta*.
+   Tarda un par de minutos la primera vez: también descarga y arranca la base de datos.
+5. Abre **http://organizador-musica.test** en el navegador.
+6. Ve a **Escanear**, pulsa el botón de la carpeta para elegir dónde está tu música y pulsa *Escanear carpeta*.
+
+**Docker Desktop tiene que estar abierto** cada vez que uses la app. La base de datos se arranca sola con él y se guarda en un volumen de Docker, así que no pierdes nada al cerrarlo ni al reiniciar el PC.
 
 **Para escuchar archivos AIFF** en la app hace falta [ffmpeg](https://www.gyan.dev/ffmpeg/builds/). Descárgalo y pon la ruta de `ffmpeg.exe` en el archivo `.env` del proyecto, por ejemplo:
 ```
@@ -43,35 +46,43 @@ FFMPEG_BINARY='C:\ffmpeg\bin\ffmpeg.exe'
 ```
 El resto de formatos (MP3, WAV, FLAC, M4A, OGG) se escuchan sin nada más.
 
-¿Sin Herd? Vale cualquier PHP 8.4 o superior con Composer y Node: `composer setup` y después `php artisan serve`, y se abre en http://localhost:8000.
+¿Sin Herd? Vale cualquier PHP 8.4 o superior con Composer y Node (y Docker): `composer setup` y después `php artisan serve`, y se abre en http://localhost:8000.
 
 ## Copias de seguridad
 
-Cada día, la primera vez que abres la app, se guarda una copia de tus clasificaciones. Se guardan las 10 últimas. En **Ajustes** ves dónde están y puedes hacer una al momento con *Copia ahora*.
+Cada día, la primera vez que abres la app, se guarda una copia de tus clasificaciones en la carpeta `storage\app\backups` del proyecto (archivos `music_AAAA-MM-DD.sql`). Se guardan las 10 últimas. En **Ajustes** ves dónde están y puedes hacer una al momento con *Copia ahora*.
 
-Para recuperar una copia, cópiala en `database\database.sqlite` (guarda antes el que hay, por si acaso) y recarga la página.
+Para recuperar una copia, con Docker abierto:
+```
+php artisan music:restore "storage\app\backups\music_2026-12-02.sql"
+```
+Te pregunta antes, porque **sustituye todo lo que hay ahora** en la base de datos por lo de la copia.
 
 ## Traer tu biblioteca de otro sitio
 
-- **De otro PC con esta app:** copia su archivo `database\database.sqlite` (o su copia de seguridad más reciente) en el mismo sitio del PC nuevo y ejecuta `php artisan migrate`.
+- **De otro PC con esta app:** instala la app como arriba, copia allí la copia de seguridad más reciente del PC de antes (la de `storage\app\backups`) y restáurala con `php artisan music:restore "C:\ruta\a\music_AAAA-MM-DD.sql"`. Si la copia es de una versión anterior de la app, ejecuta después `php artisan migrate`.
 - **Si moviste la música a otra carpeta o a otro disco:** en **Ajustes → Mover la biblioteca** cambias la carpeta de todos los temas de una vez, sin perder lo clasificado. Después, *Escanear*.
 - **De la versión anterior en Python:** `php artisan music:import-legacy "C:\ruta\a\musica.db"`. Trae los temas con su clasificación. Se puede repetir sin duplicar nada.
 
 ## Para desarrolladores
 
-Laravel 13, Filament 5 y SQLite, sin usuarios ni login. La especificación completa está en [SPEC.md](SPEC.md), y las notas de desarrollo en [CLAUDE.md](CLAUDE.md) y [ESTADO.md](ESTADO.md).
+Laravel 13, Filament 5 y PostgreSQL 18 en Docker (`compose.yaml`), sin usuarios ni login. La especificación completa está en [SPEC.md](SPEC.md), y las notas de desarrollo en [CLAUDE.md](CLAUDE.md) y [ESTADO.md](ESTADO.md).
 
 | Comando | Qué hace |
 |---|---|
-| `composer setup` | Deja la app lista en un PC nuevo |
-| `php artisan test` | Pasa los tests |
+| `composer setup` | Deja la app lista en un PC nuevo, con su base de datos |
+| `docker compose up -d --wait` | Arranca la base de datos (y la de los tests, `organizador_test`) |
+| `php artisan test` | Pasa los tests, sobre PostgreSQL |
 | `npm run build` | Recompila el tema tras tocar CSS o vistas |
 | `php artisan music:scan` | Escanea la carpeta de música, como el botón *Escanear* |
 | `php artisan music:relocate-folder {antes} {ahora}` | Cambia la carpeta de todos los temas |
+| `php artisan music:restore {copia.sql}` | Sustituye la base de datos por una copia de seguridad |
 
-Lo que cambia de un PC a otro va en `.env` (`APP_URL`, `MUSIC_FOLDER`, `MUSIC_PLAYLISTS_FOLDER`, `FFMPEG_BINARY`) o en **Ajustes**, nunca en el código. En `.env`, escribe las rutas de Windows entre comillas simples.
+Lo que cambia de un PC a otro va en `.env` (`APP_URL`, `MUSIC_FOLDER`, `MUSIC_PLAYLISTS_FOLDER`, `FFMPEG_BINARY`, `DOCKER_BINARY`) o en **Ajustes**, nunca en el código. En `.env`, escribe las rutas de Windows entre comillas simples.
 
-También corre en WSL: la base de datos guarda rutas de Windows (`C:\...`) y la app las traduce a `/mnt/c/...` al leer el disco.
+La base de datos escucha en el puerto 5433 (`DB_PORT`), para no chocar con un PostgreSQL que ya tengas en el 5432. Los datos viven en el volumen `db-data`: `docker compose down` los conserva y `docker compose down -v` los borra. Las copias de seguridad se hacen con `pg_dump` dentro del contenedor (`DB_CONTAINER`, `organizador-db`), así que no hace falta instalar nada más. Si dicen que no encuentran «docker», pon en `DOCKER_BINARY` la ruta completa de `docker.exe`.
+
+También corre en WSL: la base de datos guarda rutas de Windows (`C:\...`) y la app las traduce a `/mnt/c/...` al leer el disco. Sin la integración de Docker Desktop con WSL no existe `docker`, solo `docker.exe`: pon `DOCKER_BINARY=docker.exe` en `.env` y usa `docker.exe compose up -d --wait` en lugar de `composer setup` para la base de datos.
 
 ## Licencia
 

@@ -108,4 +108,28 @@ class Song extends Model
     {
         $query->where('missing', true);
     }
+
+    /**
+     * Songs where every word of the text is in one of the columns, ignoring case and accents:
+     * "cancion" finds "Canción" (unaccent is a PostgreSQL extension, SPEC §8). A phrase between
+     * quotes is one word, as in Filament's own search.
+     *
+     * @param  list<string>  $columns
+     */
+    #[Scope]
+    protected function matchingText(Builder $query, string $text, array $columns = ['artist', 'title', 'musical_key', 'path']): void
+    {
+        $words = array_filter(str_getcsv((string) preg_replace('/\s+/u', ' ', $text), separator: ' ', escape: '\\'), filled(...));
+        $grammar = $query->getQuery()->getGrammar();
+
+        foreach ($words as $word) {
+            $like = '%'.addcslashes($word, '\\%_').'%';
+
+            $query->where(function (Builder $query) use ($columns, $grammar, $like): void {
+                foreach ($columns as $column) {
+                    $query->orWhereRaw('unaccent('.$grammar->wrap($column).') ilike unaccent(?)', [$like]);
+                }
+            });
+        }
+    }
 }

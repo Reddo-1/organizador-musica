@@ -3,6 +3,7 @@
 use App\Enums\SetRole;
 use App\Filament\Resources\Songs\Pages\EditSong;
 use App\Filament\Resources\Songs\Pages\ListSongs;
+use App\Filament\Resources\Songs\SongResource;
 use App\Models\Song;
 use App\Models\Tag;
 use Filament\Actions\Testing\TestAction;
@@ -95,6 +96,28 @@ it('validates the card', function () {
         ->fillForm(['title' => '', 'bpm' => 400, 'song_year' => 1900])
         ->call('save')
         ->assertHasFormErrors(['title' => 'required', 'bpm' => 'max', 'song_year' => 'min']);
+});
+
+it('searches the library without caring about accents or capitals', function () {
+    $found = Song::factory()->create(['artist' => 'Rova', 'title' => 'Canción', 'path' => 'C:\DNB\01.mp3']);
+    $other = Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'path' => 'C:\DNB\02.mp3']);
+
+    Livewire::test(ListSongs::class)
+        ->searchTable('cancion')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other])
+        ->searchTable('ROVA canción')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other]);
+});
+
+it('searches from the top bar without caring about accents or capitals either', function () {
+    Song::factory()->create(['artist' => 'Rova', 'title' => 'Canción']);
+    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido']);
+
+    expect(SongResource::getGlobalSearchResults('cancion')->map->title->all())->toBe(['Rova - Canción'])
+        ->and(SongResource::getGlobalSearchResults('PHIBES ruído')->map->title->all())->toBe(['Phibes - Ruido'])
+        ->and(SongResource::getGlobalSearchResults('nadie'))->toBeEmpty();
 });
 
 it('points to Escanear only when the library is empty', function () {

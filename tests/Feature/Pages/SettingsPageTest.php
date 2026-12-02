@@ -5,6 +5,7 @@ use App\Models\Song;
 use App\Services\Settings;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 
 it('shows the current settings', function () {
@@ -55,32 +56,28 @@ it('requires the music folder', function () {
         ->assertHasFormErrors(['music_folder' => 'required']);
 });
 
-it('hides the copy button when the database cannot be copied', function () {
+it('shows the copies and makes one when asked', function () {
+    Process::fake(['*' => Process::result(output: '-- copia')]);
+    $this->app->useStoragePath($storage = temporaryFolder());
+
     Livewire::test(SettingsPage::class)
-        ->assertSee('Las copias automáticas solo funcionan con SQLite')
-        ->assertDontSee('Copia ahora');
+        ->assertSee('Aún no hay copias')
+        ->callAction(TestAction::make('backupNow')->schemaComponent('backups-actions', schema: 'content'))
+        ->assertNotified('Copia hecha')
+        ->assertSee('music_'.now()->format('Y-m-d_H'));
+
+    expect(File::glob($storage.'/app/backups/music_*.sql'))->toHaveCount(1);
 });
 
-it('makes a copy when asked', function () {
+it('says why a copy could not be made', function () {
+    Process::fake(['*' => Process::result(errorOutput: 'Cannot connect to the Docker daemon', exitCode: 1)]);
     $this->app->useStoragePath($storage = temporaryFolder());
-    $database = temporaryFolder().DIRECTORY_SEPARATOR.'music.sqlite';
-    touch($database);
-    config(['database.connections.file' => ['driver' => 'sqlite', 'database' => $database, 'prefix' => '', 'foreign_key_constraints' => true]]);
-    $this->artisan('migrate', ['--database' => 'file']);
-    config(['database.default' => 'file']);
 
-    try {
-        Livewire::test(SettingsPage::class)
-            ->assertSee('Aún no hay copias')
-            ->callAction(TestAction::make('backupNow')->schemaComponent('backups-actions', schema: 'content'))
-            ->assertNotified('Copia hecha')
-            ->assertSee('music_'.now()->format('Y-m-d_H'));
-    } finally {
-        // RefreshDatabase rolls back the default connection when the test ends.
-        config(['database.default' => 'sqlite']);
-    }
+    Livewire::test(SettingsPage::class)
+        ->callAction(TestAction::make('backupNow')->schemaComponent('backups-actions', schema: 'content'))
+        ->assertNotified('No se pudo hacer la copia: Cannot connect to the Docker daemon');
 
-    expect(File::glob($storage.'/app/backups/music_*.sqlite'))->toHaveCount(1);
+    expect(File::glob($storage.'/app/backups/music_*.sql'))->toBeEmpty();
 });
 
 it('moves the library to another folder', function () {

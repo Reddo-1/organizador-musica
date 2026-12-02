@@ -40,15 +40,13 @@ class Tag extends Model
         return config("music.tag_categories.{$this->category}", $this->category);
     }
 
-    /** Finds a tag of a category ignoring case: "halftime" is "Halftime" (SPEC §4). */
+    /**
+     * Finds a tag of a category ignoring case and accents: "halftime" is "Halftime" (SPEC §4).
+     * The collation of the name column does the comparing.
+     */
     public static function findNamed(string $category, string $name): ?self
     {
-        $key = NameKey::of($name);
-
-        return static::query()
-            ->where('category', $category)
-            ->get()
-            ->first(fn (self $tag): bool => NameKey::of($tag->name) === $key);
+        return static::query()->where('category', $category)->where('name', NameKey::clean($name))->first();
     }
 
     public static function findOrCreateNamed(string $category, string $name): self

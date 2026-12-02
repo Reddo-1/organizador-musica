@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-12-01. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
+Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-12-02. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
 
 ## Primero: abre la sesión en la carpeta del proyecto
 
@@ -12,7 +12,7 @@ El proyecto está en `/home/ricardo/desarrollo/proyectos_varios/organizador-musi
 
 ## Qué está hecho
 
-Las fases previa y 0–7 de SPEC.md están terminadas, cada una con su commit; las 8–15 están en «Plan en curso». `php artisan test` da 215 tests y 764 aserciones en verde (eran 777: desde Laravel 13.45, `PendingCommand` ya no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando).
+Las fases previa y 0–8 de SPEC.md están terminadas, cada una con su commit; las 9–15 están en «Plan en curso». `php artisan test` da 243 tests y 846 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
 
 | Fase | Commit | Contenido |
 |---|---|---|
@@ -27,6 +27,7 @@ Las fases previa y 0–7 de SPEC.md están terminadas, cada una con su commit; l
 | Docs | `575ab55` | README.md para instalar en otro PC |
 | Usabilidad | ver `git log` | Recorrido completo con Playwright MCP (2026-10-20): arreglos y las mejoras de abajo |
 | 7 | ver `git log` | Puesta a punto (2026-12-01): herramientas de Playwright sin ruta escrita, demos reubicadas, versiones menores al día y un test intermitente arreglado |
+| 8 | ver `git log` | PostgreSQL 18 en Docker (2026-12-02): `compose.yaml`, `unaccent`, `pg_trgm`, collation ICU, copias con `pg_dump` y `music:restore` |
 
 Sin comprobar, porque en este PC no se puede:
 - Que rekordbox importe el `.m3u8` (Fase 5). El archivo sí está verificado: CRLF, UTF-8, orden y rutas de Windows.
@@ -41,7 +42,7 @@ Están en SPEC.md §8, con su «Hecho cuando». Salen del documento «Plan — A
 | Fase | Contenido | Estado |
 |---|---|---|
 | 7 | Puesta a punto: Playwright MCP y herramientas en la ruta nueva, versiones menores y modelo | Hecha (2026-12-01) |
-| 8 | PostgreSQL en Docker, con sus funciones propias (unaccent, pg_trgm, ICU) | — |
+| 8 | PostgreSQL en Docker, con sus funciones propias (unaccent, pg_trgm, ICU) | Hecha (2026-12-02) |
 | 9 | Organizar, no montar sets: Biblioteca de inicio, Generar simplificado y «Exportar todas» | — |
 | 10 | Pulido visual, sin TailAdmin | — |
 | 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | — |
@@ -67,6 +68,12 @@ El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
 
 - **Desarrollo en WSL, no en Windows con Herd.** El PC con la música es otro, Windows con Herd. Todo lo propio de un PC va en `.env` o en Ajustes. README.md explica la instalación allí.
 - **PHP 8.4 o superior (decidido el 2026-12-02).** `composer.json` pide `^8.4`, y README y SPEC (§2 y «Cómo usar este documento») lo dicen igual. Es lo que `composer.lock` ya exigía desde antes de la Fase 7 (Symfony 8 y Pest 5 piden 8.4.1 o más), así que en el PC con la música hace falta PHP 8.4 o superior.
+- **PostgreSQL 18 en Docker (Fase 8, 2026-12-02).**
+  - `compose.yaml` levanta `postgres:18` (contenedor `organizador-db`; datos en el volumen `organizador-musica_db-data`) con dos bases: `organizador`, la de la app, y `organizador_test`, la de los tests. El puerto es el **5433**, solo en 127.0.0.1, porque el usuario ya tiene otro PostgreSQL en el 5432. `composer setup` lo arranca con `docker compose up -d --wait`.
+  - La migración `enable_postgres_features` activa `unaccent` y `pg_trgm` y crea la collation ICU `und_ci_ai` (no determinista, `und-u-ks-level1`): iguala mayúsculas, tildes, ñ y NFC con NFD. La usan las columnas `name` de géneros, etiquetas y presets, así que el código no normaliza esos nombres. La búsqueda de temas sin tildes es el scope `Song::matchingText()` (`unaccent(col) ilike unaccent(?)`), que usan la tabla de Biblioteca, la búsqueda global de la barra superior (`SongResource::applyGlobalSearchAttributeConstraints()`), Clasificar y la tabla «Temas que faltan» de Escanear. El historial de Playlists busca por nombre con la búsqueda normal de Filament, que sí distingue tildes.
+  - `pg_trgm` está activado pero sin usar: lo estrena la Fase 14 (duplicados).
+  - **Copias.** `BackupManager` ejecuta `pg_dump` dentro del contenedor con `docker exec` (SQL plano, `music_AAAA-MM-DD.sql`), y `music:restore` lo carga con `psql --single-transaction`: todo o nada. Usa el binario de `DOCKER_BINARY` y el contenedor de `DB_CONTAINER`, de `.env`. En este PC (WSL) vale `docker.exe`, que siempre está; `docker` y `docker compose` solo funcionan desde que Docker Desktop tiene activada la integración con WSL (2026-12-02). Si la copia falla (no se encuentra el binario de `DOCKER_BINARY` o el contenedor de `DB_CONTAINER` no existe), la app abre igual, lo deja en el log y reintenta la copia diaria una vez por hora. Con Docker cerrado no hay base de datos y la app no abre.
+  - **La BD de antes.** `database/database.sqlite` (la que usaba el usuario en los puertos 8000 y 8001) ya no se usa y queda intacta. No hay comando para llevar sus clasificaciones a PostgreSQL. SQLite solo se usa ya para leer el `musica.db` de la v1. Las copias `.sqlite` viejas de `storage/app/backups` se ignoran.
 - **Rutas.** La BD guarda rutas de Windows (`C:\…`). `App\Support\LocalPath` es el único sitio que las traduce a `/mnt/c/…` en WSL. Se detecta solo; `MUSIC_WSL` en `.env` lo fuerza.
 - **Añadidos para poder llevar la app a otro PC**: `music:relocate-folder {antes} {ahora}` y la sección de Ajustes «Mover la biblioteca» (`LibraryRelocator`). El usuario pidió que la app fuera «escalable/transferible».
 - **Inicio.** «Generar playlist» se sirve en `/`. En la Fase 9 pasa a ser Biblioteca.
@@ -83,9 +90,10 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 
 - Abre el Chrome de Windows **con ventana** (sin `--headless`) y con perfil persistente: el usuario lo ve. Si da «browser is already in use», hay otra ventana de Chrome del MCP abierta; ciérrala o llama a `browser_close`.
 - Chrome en Windows llega a los servidores de WSL por `http://localhost:PUERTO`, aunque estén escuchando en 127.0.0.1.
-- **Nunca uses la instancia del usuario** (`php artisan serve` desde su terminal, puertos 8000 u 8001, con `database/database.sqlite`) para nada que escriba. En una fase anterior un clic de prueba en «Escanear» escribió ajustes y un escaneo en su BD. Usa las instancias de demostración. Arráncalas con Bash y `run_in_background`; cada una tiene su propia BD, música y storage:
-  - `.playwright-mcp/tools/serve-demo.sh`: http://localhost:8765, con 40 temas: los audios de `tests/Fixtures/audio` y 30 copias sin etiquetas con nombres «NN - Artista - Título» repartidas en subcarpetas. Para rehacerla: `.playwright-mcp/tools/demo.sh`, y después escanea `.playwright-mcp/demo/music` desde la UI o con `DB_DATABASE=… php artisan music:scan …`. La BD guarda rutas absolutas: si el proyecto cambia de carpeta, sigue con las viejas. Para conservar su clasificación (como se hizo el 2026-12-01), ejecuta `music:relocate-folder {vieja} {nueva} --force` con el `DB_DATABASE` y el `LARAVEL_STORAGE_PATH` de la demo, pon la carpeta nueva en Ajustes y escanea; si no importa, rehazla con `demo.sh`.
-  - `.playwright-mcp/tools/serve-worst.sh`: http://localhost:8766, con 500 temas de casos límite. Para rehacerla: `DB_DATABASE=.playwright-mcp/worst.sqlite php artisan migrate:fresh --seeder=WorstCaseLibrarySeeder`.
+- **Nunca uses la instancia del usuario** (`php artisan serve` desde su terminal, puertos 8000 u 8001, con la base `organizador`) para nada que escriba. En una fase anterior un clic de prueba en «Escanear» escribió ajustes y un escaneo en su BD. Usa las instancias de demostración. Arráncalas con Bash y `run_in_background`; cada una tiene su propia BD, música y storage:
+  - `.playwright-mcp/tools/serve-demo.sh`: http://localhost:8765, con la base `organizador_demo` y 40 temas: los audios de `tests/Fixtures/audio` y 30 copias sin etiquetas con nombres «NN - Artista - Título» repartidas en subcarpetas. Para rehacerla: `.playwright-mcp/tools/demo.sh` (borra y crea la base con `fresh-db.sh`), y después escanea `.playwright-mcp/demo/music` desde la UI o con `DB_DATABASE=organizador_demo LARAVEL_STORAGE_PATH=… php artisan music:scan .playwright-mcp/demo/music`. La BD guarda rutas absolutas: si el proyecto cambia de carpeta, sigue con las viejas. Para conservar su clasificación, ejecuta `music:relocate-folder {vieja} {nueva} --force` con el `DB_DATABASE` y el `LARAVEL_STORAGE_PATH` de la demo, pon la carpeta nueva en Ajustes y escanea; si no importa, rehazla con `demo.sh`.
+  - `.playwright-mcp/tools/serve-worst.sh`: http://localhost:8766, con la base `organizador_worst` y 500 temas de casos límite. Para rehacerla: `.playwright-mcp/tools/worst.sh`.
+  - Las dos bases viven en el mismo contenedor que la de la app (hace falta Docker abierto). `.playwright-mcp/tools/fresh-db.sh nombre` borra y crea una base vacía, y se niega con `organizador` y `organizador_test`.
   - `LARAVEL_STORAGE_PATH` separa el storage de cada instancia. Sin él, las copias diarias y las previews de las demos acaban en el `storage/` del proyecto.
 - **Capturas.** No pases `filename` a `browser_take_screenshot`: se resolvería contra una ruta de Windows que no existe. Se guardan solas como `.playwright-mcp/page-<fecha>.png` y también vuelven en la respuesta. Muévelas a `.playwright-mcp/capturas/fase-N/` con un nombre claro.
 - **Comprobación de cada fase con UI:** `browser_resize` a 1440×900 y capturas en oscuro y en claro. El tema se cambia con `localStorage.setItem('filament:theme:mode', 'light' | 'dark')` y recargando. Para break-ui, mira también 390 px y que `document.documentElement.scrollWidth` no pase del ancho de la ventana.
@@ -99,6 +107,7 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 - En cada shell: `export PATH="$HOME/.config/herd-lite/bin:$PATH"; . ~/.nvm/nvm.sh`.
 - Tests con salida legible: `env -u CLAUDECODE -u AI_AGENT php artisan test --colors=never`. Dentro de Claude Code, Pest detecta el agente y escribe JSON.
 - El `.env` de aquí tiene `FFMPEG_BINARY=/home/ricardo/.local/bin/ffmpeg`. Sin él, el test del AIFF se salta.
+- Docker Desktop tiene que estar abierto para la app y para los tests. Si el contenedor no está arriba: `docker compose up -d --wait`.
 - Tras tocar CSS o vistas con clases nuevas: `npm run build`.
 - Versiones menores: `composer update` y `npm update --ignore-scripts` (como en `composer setup`); después `npm run build` y los tests. Con la red de GitHub lenta, mira la trampa de `composer update` más abajo.
 
@@ -110,7 +119,11 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 - En una página, `$view` choca con la vista de Filament (por eso existe `$queueView` en Clasificar).
 - `ToggleButtons` no deja deseleccionar; los `Slider` en dos columnas se solapan, así que van en una y con `markAsRequired(false)`.
 - Para testear acciones dentro del schema `content`: `TestAction::make('x')->schemaComponent('clave', schema: 'content')`, y dale `->key('clave')` al `Actions`.
-- Los tests que cambian la conexión por defecto tienen que devolverla a `sqlite` antes de terminar, porque RefreshDatabase hace rollback sobre la conexión por defecto (ver `tests/Feature/BackupTest.php`).
+- Los tests corren sobre `organizador_test` (`phpunit.xml` lo fuerza, y `TestCase` se niega a arrancar si la base por defecto no tiene `_test` en el nombre, para no borrar la de la app). RefreshDatabase envuelve cada test en una transacción que `pg_dump` y `psql`, que son otra sesión, no ven; y `CREATE DATABASE` no cabe en una transacción. Por eso los tests de copias reales usan bases propias (`scratchDatabase()` y `useDatabase()` de `tests/Pest.php`, que las borra al terminar), y hay que devolver la conexión por defecto a `pgsql` antes del rollback: lo hace el `afterEach` global de Feature.
+- `Process::assertRanCount()` no existe en la fachada (el método es protegido): usa `Process::assertRanTimes(fn () => true, N)`.
+- `$this->components->error()` de un comando colapsa los espacios dobles y añade un punto final: ajusta a eso `expectsOutputToContain`.
+- Con `Table::searchUsing()`, Filament separa el texto con `str_getcsv`: una frase entre comillas cuenta como una palabra. `Song::matchingText()` hace lo mismo.
+- La búsqueda por columna de Filament 5 en PostgreSQL no usa `ILIKE`, sino `lower(col::text) like ? escape '!'`, y eso sí funciona con la collation no determinista `und_ci_ai`: por eso la tabla de Etiquetas ignora tildes y mayúsculas sin código propio. PostgreSQL 18 rechaza `ILIKE` (y `~*`) sobre columnas con esa collation («nondeterministic collations are not supported for ILIKE»): en una consulta propia sobre `name` de géneros, etiquetas o presets usa `like`.
 - En PHP, el spread `[...$a, 800 => …]` renumera las claves enteras: usa `array_replace`.
 - No uses `pkill -f` con un patrón que también aparezca en tu propio comando: mata tu propio shell. Mata por PID.
 - `composer update` con la red de GitHub lenta: si la descarga de un paquete agota el tiempo (300 s), Composer pasa a clonar el repositorio entero (`git clone --mirror` de `laravel/framework`) y no acaba. En ese momento `composer.lock` ya está escrito y `vendor/` sigue intacto: para el proceso por PID y ejecuta `composer install`, que descarga lo que falta.
@@ -121,7 +134,7 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 
 ## Pendiente
 
-1. **En el PC con la música:** instalar Herd, clonar https://github.com/Reddo-1/organizador-musica, `composer setup`, poner `FFMPEG_BINARY` en `.env` con la ruta a su `ffmpeg.exe`, `php artisan music:import-legacy "C:\…\musica.db"`, Escanear y elegir en Ajustes la carpeta de playlists. Luego comprobar que rekordbox importa un `.m3u8`. Desde la Fase 8 hace falta además Docker Desktop. Más adelante, el usuario traerá:
+1. **En el PC con la música:** instalar Herd, clonar https://github.com/Reddo-1/organizador-musica, `composer setup`, poner `FFMPEG_BINARY` en `.env` con la ruta a su `ffmpeg.exe`, `php artisan music:import-legacy "C:\…\musica.db"`, Escanear y elegir en Ajustes la carpeta de playlists. Luego comprobar que rekordbox importa un `.m3u8`. Desde la Fase 8 hace falta además Docker Desktop abierto: `composer setup` arranca PostgreSQL con `docker compose up -d --wait`. Si allí hay otro PostgreSQL en el 5433, cambia `DB_PORT` en `.env` antes. Más adelante, el usuario traerá:
    - un XML de colección exportado de rekordbox (Fase 12);
    - para la Fase 15: una copia de `musica.db`, el código y el documento de percusión del chat (`claude/patrones-percusion-dnb.md`), una clave de AcoustID, un token de Discogs y Claude Code instalado en ese PC.
 2. **Skills en el otro PC:** `.claude/skills/` no está en el repo (son de terceros, sin su licencia). Reinstálalas con los dos comandos de SPEC §2; `skills-lock.json` fija sus versiones.

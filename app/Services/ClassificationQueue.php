@@ -44,16 +44,7 @@ final class ClassificationQueue
             default => throw new InvalidArgumentException("La vista {$view} no existe."),
         };
 
-        $search = trim($search);
-
-        if ($search !== '') {
-            $query->where(fn (Builder $query) => $query
-                ->where('artist', 'like', "%{$search}%")
-                ->orWhere('title', 'like', "%{$search}%")
-                ->orWhere('path', 'like', "%{$search}%"));
-        }
-
-        return $query;
+        return $query->matchingText($search, ['artist', 'title', 'path']);
     }
 
     /** @return list<int> The songs of the view, in order. */

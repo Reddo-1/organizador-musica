@@ -8,10 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Unique ignoring case (SPEC §4). NOCASE folds ASCII; App\Support\NameKey folds the rest.
+        // Unique ignoring case and accents (SPEC §4): und_ci_ai is made by the first migration.
         Schema::create('genres', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique()->collation(Schema::getConnection()->getDriverName() === 'sqlite' ? 'NOCASE' : null);
+            $table->string('name')->unique()->collation('und_ci_ai');
             $table->timestamps();
         });
     }

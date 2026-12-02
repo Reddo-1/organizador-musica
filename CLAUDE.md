@@ -4,12 +4,13 @@ La especificación completa está en SPEC.md. Estado del trabajo, pendientes y c
 
 ## Comandos
 
-- `composer setup`: deja la app lista en un PC nuevo (dependencias, `.env`, clave, base de datos y assets).
+- `composer setup`: deja la app lista en un PC nuevo (dependencias, `.env`, clave, PostgreSQL en Docker, migraciones y assets). Docker Desktop tiene que estar abierto.
+- `docker compose up -d --wait`: arranca PostgreSQL 18 (`compose.yaml`, puerto 5433, bases `organizador` y `organizador_test`). La app y los tests no funcionan sin él.
 - `php artisan serve`: sirve la app en http://localhost:8000. Con Herd en Windows no hace falta.
 - `npm run build`: recompila el tema tras tocar CSS o vistas (`npm run dev` para recarga en caliente).
 - `php artisan test`: tests Pest. `vendor/bin/pint --dirty`: formato del PHP.
-- `php artisan music:scan`, `music:import-legacy {musica.db}`, `music:relocate-folder {antes} {ahora}`: escanear, importar la versión Python y cambiar la carpeta base de las rutas. Cómo llevar la app a otro PC: README.md.
-- Instancias de demostración para Playwright, con su propia BD, música y storage (nunca la del usuario, que suele usar el puerto 8000/8001): `.playwright-mcp/tools/serve-demo.sh` (8765) y `serve-worst.sh` (8766, 500 temas de `WorstCaseLibrarySeeder`). `node .playwright-mcp/tools/pw.mjs steps.json salida/` maneja el MCP de Playwright por pasos; cada ejecución es un navegador nuevo. `.playwright-mcp/` está en `.gitignore`: estas herramientas solo existen en el PC de desarrollo.
+- `php artisan music:scan`, `music:import-legacy {musica.db}`, `music:relocate-folder {antes} {ahora}`, `music:restore {copia.sql}`: escanear, importar la versión Python, cambiar la carpeta base de las rutas y restaurar una copia de seguridad. Cómo llevar la app a otro PC: README.md.
+- Instancias de demostración para Playwright, con su propia BD (`organizador_demo` y `organizador_worst`, en el mismo contenedor de PostgreSQL), música y storage (nunca la del usuario, que suele usar el puerto 8000/8001): `.playwright-mcp/tools/serve-demo.sh` (8765) y `serve-worst.sh` (8766, 500 temas de `WorstCaseLibrarySeeder`). `node .playwright-mcp/tools/pw.mjs steps.json salida/` maneja el MCP de Playwright por pasos; cada ejecución es un navegador nuevo. `.playwright-mcp/` está en `.gitignore`: estas herramientas solo existen en el PC de desarrollo.
 
 ## Reglas (SPEC §7)
 
@@ -20,7 +21,8 @@ La especificación completa está en SPEC.md. Estado del trabajo, pendientes y c
 - Los commits y las PR no llevan `Co-Authored-By: Claude` ni ninguna otra atribución a Claude: el repo es público y Claude no debe aparecer como colaborador.
 - Windows: rutas con `\`, comparaciones sin distinguir mayúsculas, nombres con tildes y ñ (UTF-8). En Composer desde PowerShell, `"~X.Y"` en vez de `^`.
 - No añadir dependencias fuera de la sección 2 de la spec sin preguntar. Si algo es ambiguo o choca con Laravel 13 o Filament 5, preguntar antes de improvisar.
-- La app tiene que poder llevarse a otro PC (Windows con Herd, o WSL) sin tocar código: lo propio de cada PC va en `.env` o en Ajustes, nunca en el código.
+- La app tiene que poder llevarse a otro PC (Windows con Herd y Docker Desktop, o WSL) sin tocar código: lo propio de cada PC va en `.env` o en Ajustes, nunca en el código.
+- Solo PostgreSQL (SPEC §8, Fase 8): se pueden usar `unaccent`, `pg_trgm` y la collation `und_ci_ai`, y no hay que escribir código que funcione también con SQLite. SQLite queda solo para leer el `musica.db` de la v1. Los tests corren sobre `organizador_test`; ver ESTADO.md para los tests que necesitan una base propia.
 - Diseño: taste-skill (`design-taste-frontend`, en concreto `references/app-screens.md`; el estilo elegido, "true-black flat", está en `.taste-skill/direction.json`) y las skills de Emil para microinteracciones, cortas y respetando `prefers-reduced-motion`. `break-ui` al cerrar cada fase con UI. El stack manda sobre las skills: con Filament, el diseño va en `resources/css/filament/app/theme.css` y en las vistas de las páginas propias, sin sustituir componentes. Los colores de datos (energía, roles, categorías) están en `app/Support/Palette.php`.
 - Verificación visual con Playwright MCP en cada fase con UI: recorrer los puntos de "Hecho cuando" y capturas a 1440 px en oscuro y en claro. El modo se cambia con `localStorage['filament:theme:mode']`.
 
@@ -31,6 +33,7 @@ Decidido con el usuario el 2026-10-19: aquí la app corre en WSL (Ubuntu 24.04),
 - PHP 8.4, Composer y `laravel` vienen de php.new (`~/.config/herd-lite/bin`); Node 24 LTS, de nvm; ffmpeg 8.1 estático en `~/.local/bin`. Si un shell no los encuentra: `export PATH="$HOME/.config/herd-lite/bin:$PATH"; . ~/.nvm/nvm.sh`.
 - Sin nvm cargado, `npm` y `npx` son los de Windows (`/mnt/c/Program Files/nodejs`). En el proyecto usa siempre los de nvm.
 - La app se sirve con `php artisan serve` en http://localhost:8000, accesible desde el navegador de Windows.
+- PostgreSQL corre en Docker Desktop (Windows), y desde WSL se llega por `127.0.0.1:5433`. `DOCKER_BINARY` en `.env` dice qué binario ejecuta las copias dentro del contenedor: aquí `docker.exe`, que siempre está en WSL; `docker` también vale desde que Docker Desktop tiene activada la integración con WSL.
 - Rutas: la BD y los ajustes guardan rutas de Windows (`C:\Users\Ricardo\Music\...`), como pide la spec, para que el .m3u8 funcione en rekordbox y encaje la BD de la versión Python. Solo se traducen a `/mnt/c/...` al tocar el disco, en un único sitio.
 - En este PC hay una carpeta de prueba en `C:\Users\Ricardo\Music\Musikote\DNB` (`/mnt/c/Users/Ricardo/Music/Musikote/DNB`, 57 archivos mp3 y m4a).
 - En la terminal de WSL, `claude` es el Claude Code de Windows (npm). Para `claude mcp ...` usa el binario de la extensión de VS Code: `~/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude`.

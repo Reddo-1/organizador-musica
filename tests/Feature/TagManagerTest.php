@@ -55,6 +55,19 @@ it('merges a tag renamed to a name that already exists in its category', functio
         ->and($samePercussionName->fresh()->songs()->count())->toBe(0);
 });
 
+it('merges a tag renamed to a name that only differs in accents', function () {
+    $kept = Tag::findOrCreateNamed('subgenre', 'Sincopado');
+    $other = Tag::findOrCreateNamed('subgenre', 'Rítmico');
+    $song = Song::factory()->create();
+    $song->tags()->attach($other);
+
+    $result = $this->manager->renameTag($other, 'sincópado');
+
+    expect($result->is($kept))->toBeTrue()
+        ->and(Tag::find($other->id))->toBeNull()
+        ->and($kept->songs()->pluck('songs.id')->all())->toBe([$song->id]);
+});
+
 it('points saved filters at the tag a merge kept', function () {
     $old = Tag::findOrCreateNamed('subgenre', 'Halftime');
     $kept = Tag::findOrCreateNamed('subgenre', 'Half-time');

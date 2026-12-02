@@ -1,0 +1,43 @@
+# PostgreSQL de la app (SPEC §8, Fase 8). Es el mismo en los dos PCs:
+#
+#   docker compose up -d --wait     arranca la base de datos (Docker Desktop tiene que estar abierto)
+#   docker compose stop             la para; los datos se quedan en el volumen
+#   docker compose down -v          la borra con todos sus datos: haz antes «Copia ahora»
+#
+# Las claves, el puerto y el nombre del contenedor salen del .env (DB_*, DB_CONTAINER); sin él,
+# valen los de .env.example. Solo se publica en 127.0.0.1: no se ve desde la red.
+name: organizador-musica
+
+services:
+  db:
+    # Versión mayor fijada: pasar a otra (19…) pide volcar y restaurar los datos, no cambiar un número.
+    image: postgres:18
+    container_name: ${DB_CONTAINER:-organizador-db}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-organizador}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-organizador}
+      POSTGRES_DB: ${DB_DATABASE:-organizador}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      # Desde la 18 la imagen guarda los datos en /var/lib/postgresql/18/docker: se monta la carpeta de arriba.
+      - db-data:/var/lib/postgresql
+    configs:
+      # Solo se ejecuta al crear el volumen: la base de datos de los tests, aparte de la de la app.
+      - source: create-test-database
+        target: /docker-entrypoint-initdb.d/10-test-database.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=$${POSTGRES_USER} --dbname=$${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+configs:
+  create-test-database:
+    content: |
+      CREATE DATABASE organizador_test;
+
+volumes:
+  db-data:
