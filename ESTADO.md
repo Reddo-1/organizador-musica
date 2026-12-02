@@ -66,6 +66,7 @@ El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
 ## Decisiones que no están en la spec
 
 - **Desarrollo en WSL, no en Windows con Herd.** El PC con la música es otro, Windows con Herd. Todo lo propio de un PC va en `.env` o en Ajustes. README.md explica la instalación allí.
+- **PHP 8.4 o superior (decidido el 2026-12-02).** `composer.json` pide `^8.4`, y README y SPEC (§2 y «Cómo usar este documento») lo dicen igual. Es lo que `composer.lock` ya exigía desde antes de la Fase 7 (Symfony 8 y Pest 5 piden 8.4.1 o más), así que en el PC con la música hace falta PHP 8.4 o superior.
 - **Rutas.** La BD guarda rutas de Windows (`C:\…`). `App\Support\LocalPath` es el único sitio que las traduce a `/mnt/c/…` en WSL. Se detecta solo; `MUSIC_WSL` en `.env` lo fuerza.
 - **Añadidos para poder llevar la app a otro PC**: `music:relocate-folder {antes} {ahora}` y la sección de Ajustes «Mover la biblioteca» (`LibraryRelocator`). El usuario pidió que la app fuera «escalable/transferible».
 - **Inicio.** «Generar playlist» se sirve en `/`. En la Fase 9 pasa a ser Biblioteca.
@@ -125,4 +126,3 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
    - para la Fase 15: una copia de `musica.db`, el código y el documento de percusión del chat (`claude/patrones-percusion-dnb.md`), una clave de AcoustID, un token de Discogs y Claude Code instalado en ese PC.
 2. **Skills en el otro PC:** `.claude/skills/` no está en el repo (son de terceros, sin su licencia). Reinstálalas con los dos comandos de SPEC §2; `skills-lock.json` fija sus versiones.
 3. **GitHub:** repo público https://github.com/Reddo-1/organizador-musica (`gh` en `~/.local/bin`, con sesión de Reddo-1). Se sube solo `main`. La rama local `backup/antes-de-reescribir` guarda el historial de antes de quitar las líneas `Co-Authored-By` y las skills: no la subas nunca.
-4. **PHP mínimo, por decidir con el usuario.** `composer.lock` exige PHP 8.4.1 o superior (Symfony 8 y Pest 5 lo piden), pero `composer.json` (`^8.3`), el README y SPEC §0 y §2 dicen 8.3. Viene de antes de la Fase 7 y las actualizaciones no lo cambian: `composer why-not php 8.3.0 --locked` da 46 paquetes que lo rechazan con el lock anterior y con el actual, y con 8.4.0 son 18 en los dos (Symfony 8.1 y 8.2 piden `>=8.4.1`). En el PC con la música hará falta PHP 8.4 o superior. Falta decidir si se corrigen `composer.json`, README y spec a 8.4 (lo más simple) o se baja Pest para poder fijar `config.platform.php` en 8.3.

@@ -43,7 +43,7 @@ FFMPEG_BINARY='C:\ffmpeg\bin\ffmpeg.exe'
 ```
 El resto de formatos (MP3, WAV, FLAC, M4A, OGG) se escuchan sin nada más.
 
-¿Sin Herd? Vale cualquier PHP 8.3 o superior con Composer y Node: `composer setup` y después `php artisan serve`, y se abre en http://localhost:8000.
+¿Sin Herd? Vale cualquier PHP 8.4 o superior con Composer y Node: `composer setup` y después `php artisan serve`, y se abre en http://localhost:8000.
 
 ## Copias de seguridad
 

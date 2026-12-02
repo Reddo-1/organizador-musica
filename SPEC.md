@@ -11,7 +11,7 @@
 2. Instala **Claude Code** (code.claude.com/docs/en/setup).
 3. Comprueba en una terminal que todo responde:
    ```
-   php -v            # 8.3 o superior
+   php -v            # 8.4 o superior
    composer -V
    node -v
    laravel --version
@@ -82,7 +82,7 @@ Es una herramienta para **organizar** la música (por ejemplo, subgénero neurof
 
 ## 2. Stack
 
-- Laravel 13 (PHP 8.3+) y Pest para los tests.
+- Laravel 13 (**PHP 8.4+**: Symfony 8 y Pest 5 no funcionan con 8.3; decidido el 2026-12-02) y Pest para los tests.
 - La interfaz según la sección 0. Con la opción A:
   ```
   composer require filament/filament:"~5.0"
