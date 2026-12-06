@@ -236,7 +236,7 @@ Expresión regular para la key Camelot en comentarios (sin distinguir mayúscula
   - quitar los temas de la app (no borra archivos).
 - La edición completa de un tema usa el mismo formulario que Clasificar.
 
-### 5.7 Generar playlist (página de inicio)
+### 5.7 Generar playlist
 
 **Filtros**
 - Género y rol, con selección múltiple en ambos.
@@ -247,16 +247,14 @@ Expresión regular para la key Camelot en comentarios (sin distinguir mayúscula
 - "Incluir temas cuyo archivo falta": desactivado por defecto.
 - Contador en vivo: "**N** de M temas cumplen los filtros".
 
-**Generación**
-- Nº de temas (0 = todos). Si cumplen más temas que N, se eligen al azar.
-- Orden: Aleatorio, Energía ↑, Energía ↓, Año de la canción ↑, Año de descubrimiento ↑ o BPM ↑. Los empates quedan en orden aleatorio y los temas sin dato van al final.
-- **Generar** crea una playlist en borrador con los temas ya ordenados. Volver a pulsarlo da otra combinación.
-- En la playlist se puede:
-  - quitar temas y reordenarlos arrastrando;
-  - poner nombre (por defecto "Set AAAA-MM-DD");
-  - ver la duración total y un **gráfico de la curva de energía** por posición.
-- **Presets**: guardar el estado de los filtros con un nombre, cargarlo o borrarlo.
-- **Historial**: lista de las playlists generadas, que se pueden reabrir, reexportar o borrar.
+**Resultado y exportación** (desde la Fase 9; no se montan sets, solo se organiza la música)
+- No hay nº de temas, orden ni botón «Generar»: el resultado es en vivo y son **todos** los temas que dejan los filtros, ordenados por artista y título (los que no tienen artista, al final).
+- La página muestra los 100 primeros y avisa de que el `.m3u8` lleva todos; también da el recuento y la duración total.
+- **Guardar .m3u8** lo escribe en la carpeta de playlists y **Descargar .m3u8** lo baja al navegador. Los dos dejan la playlist en el historial.
+- Nombre de la playlist: por defecto "Playlist AAAA-MM-DD" (con " (2)", " (3)"… si ya existe). Al guardar con un nombre que ya existe, sin distinguir mayúsculas, se actualiza esa playlist y su archivo en vez de repetirla.
+- **Presets**: guardar el estado de los filtros con un nombre, cargarlo o borrarlo. Cargar uno pone su nombre a la playlist.
+- **Exportar todas**: escribe un `.m3u8` por cada preset, con el nombre del preset, en la carpeta de playlists. Sustituye los de ese nombre y no borra otros archivos. Se salta los presets que no dejan ningún tema y avisa. No añade entradas al historial.
+- **Historial** (Playlists): lista de las playlists guardadas. Se abren en solo lectura (en el orden del `.m3u8`), se vuelven a guardar o descargar y se pueden borrar.
 
 **Lógica — servicio `SongFilter`** (devuelve un query builder):
 ```
@@ -317,10 +315,10 @@ Abre la base de datos vieja **en solo lectura** mediante una conexión SQLite ex
 ## 6. Diseño
 
 - Modo **oscuro por defecto**, con opción de modo claro, y color principal **violeta**. En Filament: `->colors(['primary' => Color::Violet])` y `->defaultThemeMode(ThemeMode::Dark)`.
-- **Energía** como badge con una escala de color 1→5 (azul, verde, amarillo, naranja, rojo). Es la misma escala en tablas, fichas y en el gráfico.
+- **Energía** como badge con una escala de color 1→5 (azul, verde, amarillo, naranja, rojo). Es la misma escala en tablas y fichas.
 - **Rol en el set**: un color fijo por rol. **Etiquetas**: badges con un color por categoría.
 - Tablas compactas, números tabulares y la ruta en tipografía monoespaciada, truncada por el centro.
-- Navegación lateral en este orden: **Generar playlist** (inicio), Clasificar, Biblioteca, Playlists, Escanear, Etiquetas y Ajustes.
+- Navegación lateral en este orden: **Biblioteca** (inicio), Clasificar, Generar playlist, Playlists, Escanear, Etiquetas y Ajustes.
 - La app se sirve en la raíz (`/`, en Filament `->path('')`) y sin login: se quitan `->login()` y la autenticación del panel. Si eso da problemas, se crea un único usuario con la sesión recordada.
 - Todos los textos de la interfaz en **español**.
 - Estados vacíos con indicación clara, p. ej. "Aún no hay temas → Escanear carpeta".

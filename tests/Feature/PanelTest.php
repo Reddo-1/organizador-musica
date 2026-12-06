@@ -4,10 +4,10 @@ use Filament\Enums\ThemeMode;
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
 
-it('serves the panel at the root without asking for a login', function () {
+it('serves the panel at the root, on Biblioteca, without asking for a login', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('Generar playlist');
+        ->assertSee('Biblioteca');
 
     $this->get('/login')->assertNotFound();
 });
@@ -15,9 +15,9 @@ it('serves the panel at the root without asking for a login', function () {
 it('opens every section of the navigation', function (string $path, string $title) {
     $this->get($path)->assertOk()->assertSee($title);
 })->with([
-    ['/', 'Generar playlist'],
+    ['/', 'Biblioteca'],
     ['/clasificar', 'Clasificar'],
-    ['/biblioteca', 'Biblioteca'],
+    ['/generar', 'Generar playlist'],
     ['/playlists', 'Playlists'],
     ['/escanear', 'Escanear'],
     ['/etiquetas', 'Etiquetas'],
@@ -26,8 +26,16 @@ it('opens every section of the navigation', function (string $path, string $titl
 
 it('lists the navigation in the order of the spec', function () {
     $this->get('/')->assertSeeInOrder([
-        'Generar playlist', 'Clasificar', 'Biblioteca', 'Playlists', 'Escanear', 'Etiquetas', 'Ajustes',
+        'Biblioteca', 'Clasificar', 'Generar playlist', 'Playlists', 'Escanear', 'Etiquetas', 'Ajustes',
     ]);
+});
+
+it('keeps the old address of Biblioteca working, with its filters', function () {
+    $this->get('/biblioteca')->assertRedirect('/');
+
+    $location = $this->get('/biblioteca?filters[genre_id][values][0]=3')->assertRedirect()->headers->get('Location');
+
+    expect(urldecode($location))->toStartWith(url('/'))->toEndWith('?filters[genre_id][values][0]=3');
 });
 
 it('defaults to dark mode with violet as the primary colour', function () {

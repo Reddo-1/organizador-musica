@@ -2,7 +2,7 @@
 
 Una app para DJs que ordena tu biblioteca de música y te prepara playlists para **rekordbox**.
 
-Le dices dónde está tu música, escuchas cada tema y le pones una energía del 1 al 5, un rol y unas etiquetas. Después pides, por ejemplo, «20 temas de neurofunk con energía 3 a 5, de menos a más», y te da la playlist lista para arrastrar a rekordbox.
+Le dices dónde está tu música, escuchas cada tema y le pones una energía del 1 al 5, un rol y unas etiquetas. Después eliges, por ejemplo, «neurofunk con energía 3 a 5», y te da la playlist lista para arrastrar a rekordbox. Los filtros que usas a menudo los guardas, y de una vez exportas una playlist por cada uno.
 
 ![Generar una playlist](docs/screenshots/generar.png)
 
@@ -12,8 +12,8 @@ Le dices dónde está tu música, escuchas cada tema y le pones una energía del
 
 1. **Escanear.** Elige tu carpeta de música y pulsa *Escanear carpeta*. La app da de alta todos los temas.
 2. **Clasificar.** Va tema a tema. Escuchas, pulsas una tecla del **1** al **5** para la energía y **Ctrl+Enter** para pasar al siguiente. También puedes ponerle rol (abrir, cuerpo, peso, respiro), subgénero, percusión, año, BPM, key y notas.
-3. **Biblioteca.** Todos tus temas en una tabla. Puedes buscar, filtrar, escuchar con ▶ y cambiar muchos temas a la vez.
-4. **Generar playlist.** Elige los filtros, el número de temas y el orden, y pulsa *Generar*. Quita o reordena temas arrastrando, y pulsa *Guardar .m3u8*.
+3. **Biblioteca.** Es la página de inicio: todos tus temas en una tabla. Puedes buscar, filtrar, escuchar con ▶ y cambiar muchos temas a la vez.
+4. **Generar playlist.** Elige los filtros y verás al instante los temas que cumplen, por artista y título. Pulsa *Guardar .m3u8* (o *Descargar .m3u8*) para llevarte todos. Si guardas los filtros como *preset*, *Exportar todas* escribe un `.m3u8` por cada uno en tu carpeta de playlists, sustituyendo los anteriores y sin borrar nada más.
 5. **En rekordbox**, arrastra el archivo `.m3u8` a *Playlists* (o *Archivo → Importar → Importar playlist*).
 
 ![Clasificar un tema](docs/screenshots/clasificar.png)

@@ -109,7 +109,8 @@ it('links the number of songs to Biblioteca filtered by the tag or the genre', f
     $table = Livewire::test(TagsTable::class, ['category' => 'subgenre']);
     $url = $table->instance()->libraryUrl($tag);
 
-    expect(urldecode($url))->toEndWith("/biblioteca?filters[tags_subgenre][values][0]={$tag->id}");
+    // Biblioteca is the root of the app: the address is the root plus the filter.
+    expect(urldecode($url))->toStartWith(url('/'))->toEndWith("?filters[tags_subgenre][values][0]={$tag->id}");
     $table->assertSeeHtml(e($url));
 
     Livewire::withQueryParams(['filters' => ['tags_subgenre' => ['values' => [$tag->id]]]])

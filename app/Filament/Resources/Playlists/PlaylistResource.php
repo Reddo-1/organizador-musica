@@ -19,7 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The history of generated playlists (SPEC §5.7): reopen, export again or delete. */
+/** The history of playlists saved or downloaded from Generar playlist (SPEC §5.7): see them, export again or delete. */
 class PlaylistResource extends Resource
 {
     protected static ?string $model = Playlist::class;
@@ -57,7 +57,7 @@ class PlaylistResource extends Resource
                     ->placeholder('—')
                     ->alignEnd(),
                 TextColumn::make('updated_at')
-                    ->label('Última edición')
+                    ->label('Guardada')
                     ->since()
                     ->dateTimeTooltip('d/m/Y H:i')
                     ->sortable()
@@ -67,30 +67,8 @@ class PlaylistResource extends Resource
             ->recordUrl(fn (Playlist $record): string => static::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ActionGroup::make([
-                    Action::make('save')
-                        ->label('Guardar .m3u8')
-                        ->icon(Heroicon::OutlinedArrowDownOnSquare)
-                        ->action(function (Playlist $record, PlaylistEditor $editor): void {
-                            try {
-                                $path = $editor->export($record);
-                            } catch (\RuntimeException $exception) {
-                                Notification::make()->title('No se pudo guardar el .m3u8')->body($exception->getMessage())->danger()->send();
-
-                                return;
-                            }
-
-                            Notification::make()->title('Playlist guardada')->body($path)->success()->send();
-                        }),
-                    Action::make('download')
-                        ->label('Descargar .m3u8')
-                        ->icon(Heroicon::OutlinedArrowDownTray)
-                        ->action(fn (Playlist $record, PlaylistEditor $editor) => response()->streamDownload(
-                            function () use ($editor, $record): void {
-                                echo $editor->m3u8($record);
-                            },
-                            M3u8Exporter::fileName($record->name),
-                            ['Content-Type' => 'audio/x-mpegurl; charset=UTF-8'],
-                        )),
+                    static::saveAction(),
+                    static::downloadAction(),
                     Action::make('delete')
                         ->label('Borrar')
                         ->icon(Heroicon::OutlinedTrash)
@@ -106,12 +84,46 @@ class PlaylistResource extends Resource
                         }),
                 ])->color('gray')->tooltip('Acciones'),
             ])
-            ->emptyStateHeading('Aún no has generado ninguna playlist')
-            ->emptyStateDescription('Las playlists que generes aparecen aquí para reabrirlas o volver a exportarlas.')
+            ->emptyStateHeading('Aún no has guardado ninguna playlist')
+            ->emptyStateDescription('Cada .m3u8 que guardes o descargues desde Generar playlist queda aquí, para volver a exportarlo.')
             ->emptyStateActions([
                 Action::make('generate')->label('Generar playlist')->url(GeneratePlaylist::getUrl())->color('gray'),
             ])
             ->paginated([25, 50, 100]);
+    }
+
+    /** Writes the .m3u8 of the playlist in the playlists folder. */
+    public static function saveAction(): Action
+    {
+        return Action::make('save')
+            ->label('Guardar .m3u8')
+            ->icon(Heroicon::OutlinedArrowDownOnSquare)
+            ->action(function (Playlist $record, PlaylistEditor $editor): void {
+                try {
+                    $path = $editor->export($record);
+                } catch (\RuntimeException $exception) {
+                    Notification::make()->title('No se pudo guardar el .m3u8')->body($exception->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Playlist guardada')->body($path)->success()->send();
+            });
+    }
+
+    /** Sends the .m3u8 of the playlist to the browser. */
+    public static function downloadAction(): Action
+    {
+        return Action::make('download')
+            ->label('Descargar .m3u8')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->action(fn (Playlist $record, PlaylistEditor $editor) => response()->streamDownload(
+                function () use ($editor, $record): void {
+                    echo $editor->m3u8($record);
+                },
+                M3u8Exporter::fileName($record->name),
+                ['Content-Type' => 'audio/x-mpegurl; charset=UTF-8'],
+            ));
     }
 
     public static function getPages(): array
