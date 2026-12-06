@@ -16,7 +16,7 @@ it('lists the library with its figures', function () {
 
     Livewire::test(ListSongs::class)
         ->assertCanSeeTableRecords($songs)
-        ->assertSeeInOrder(['Temas', '4', 'Con energía', '3', 'Con percusión', '1', 'No encontrados', '1']);
+        ->assertSeeInOrder(['4 temas', '3', 'con energía', '1', 'por clasificar', '1', 'no encontrado']);
 });
 
 it('edits energy and role right in the table', function () {

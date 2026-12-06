@@ -6,6 +6,7 @@ use App\Filament\Resources\Songs\SongResource;
 use App\Models\Genre;
 use App\Models\Tag;
 use App\Services\TagManager;
+use App\Support\Palette;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -55,8 +56,11 @@ class TagsTable extends Component implements HasActions, HasSchemas, HasTable
                 ? Genre::query()->withCount('songs')
                 : Tag::query()->where('category', $this->category)->withCount('songs'))
             ->columns([
+                // The name is a chip in the colour of its category, as in Biblioteca.
                 TextColumn::make('name')
                     ->label('Nombre')
+                    ->badge()
+                    ->color(Palette::tagCategory($this->category))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('songs_count')

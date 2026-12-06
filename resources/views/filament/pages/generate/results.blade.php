@@ -14,7 +14,7 @@
 @endphp
 
 {{-- What the filters leave (SPEC §5.7): the songs in the order of the .m3u8 and the way to export them. --}}
-<section class="app-panel app-results app-results-sticky" aria-label="Resultado de los filtros">
+<section id="resultado" class="app-panel app-results app-results-sticky" aria-label="Resultado de los filtros">
     <header class="app-results-head">
         <div class="app-results-name">
             <label class="app-presets-label" for="playlist-name">Nombre de la playlist</label>

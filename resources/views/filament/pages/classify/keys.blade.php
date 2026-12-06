@@ -13,6 +13,16 @@
         $event.preventDefault()
         $wire.setEnergy(Number($event.key))
     "
+    x-on:classify-saved.window="
+        {{-- The main button says 'Guardado' for a second. No animation: it is pressed hundreds of times. --}}
+        setTimeout(() => {
+            const bar = document.querySelector('.fi-sc-actions.fi-sticky .fi-ac')
+            if (! bar) return
+            bar.classList.add('is-saved')
+            clearTimeout(bar._savedTimer)
+            bar._savedTimer = setTimeout(() => bar.classList.remove('is-saved'), 1000)
+        }, 40)
+    "
 >
     <span><kbd>1</kbd>–<kbd>5</kbd> energía</span>
     <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> guardar y siguiente</span>

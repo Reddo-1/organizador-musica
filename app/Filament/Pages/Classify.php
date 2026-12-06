@@ -87,7 +87,8 @@ class Classify extends Page
                 View::make('filament.pages.classify.queue')
                     ->viewData(fn (ClassificationQueue $queue): array => [
                         'songs' => $this->queueSongs(),
-                        'pending' => count(array_intersect($this->queue, $queue->ids($this->queueView, $this->search))),
+                        // The songs of the queue that still belong to the view; the rest are done and fade.
+                        'remaining' => array_values(array_intersect($this->queue, $queue->ids($this->queueView, $this->search))),
                     ])
                     ->columnSpan(['default' => 1, 'lg' => 2]),
                 Group::make([
@@ -112,12 +113,14 @@ class Classify extends Page
                                         ->icon(Heroicon::OutlinedChevronRight)
                                         ->iconPosition('after')
                                         ->color('gray')
+                                        ->extraAttributes(['class' => 'app-nav-btn'])
                                         ->disabled(fn (): bool => ClassificationQueue::after($this->queue, $this->songId) === null)
                                         ->action('next'),
                                     Action::make('previous')
                                         ->label('Anterior')
                                         ->icon(Heroicon::OutlinedChevronLeft)
                                         ->color('gray')
+                                        ->extraAttributes(['class' => 'app-nav-btn'])
                                         ->disabled(fn (): bool => ClassificationQueue::before($this->queue, $this->songId) === null)
                                         ->action('previous'),
                                 ])
@@ -222,6 +225,8 @@ class Classify extends Page
         }
 
         app(SongEditor::class)->save($song, $this->form->getState());
+        // The save button says "Guardado" for a second (see keys.blade.php).
+        $this->dispatch('classify-saved');
 
         return true;
     }

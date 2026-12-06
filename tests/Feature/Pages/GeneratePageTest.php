@@ -11,7 +11,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->neuro = Tag::findOrCreateNamed('subgenre', 'Neurofunk');
     Song::factory()->count(30)->create()->each(fn (Song $song, int $i) => $song->update(['energy' => ($i % 5) + 1]));
-    Song::query()->limit(10)->get()->each(fn (Song $song) => $song->tags()->attach($this->neuro));
+    Song::query()->orderBy('id')->limit(10)->get()->each(fn (Song $song) => $song->tags()->attach($this->neuro));
 
     $this->folder = temporaryFolder().DIRECTORY_SEPARATOR.'Playlists';
     app(Settings::class)->setPlaylistsFolder($this->folder);

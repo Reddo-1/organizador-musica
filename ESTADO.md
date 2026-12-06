@@ -12,7 +12,7 @@ El proyecto está en `/home/ricardo/desarrollo/proyectos_varios/organizador-musi
 
 ## Qué está hecho
 
-Las fases previa y 0–9 de SPEC.md están terminadas, cada una con su commit; las 10–15 están en «Plan en curso». `php artisan test` da 264 tests y 976 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
+Las fases previa y 0–10 de SPEC.md están terminadas, cada una con su commit; las 11–15 están en «Plan en curso». `php artisan test` da 265 tests y 985 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
 
 | Fase | Commit | Contenido |
 |---|---|---|
@@ -29,12 +29,13 @@ Las fases previa y 0–9 de SPEC.md están terminadas, cada una con su commit; l
 | 7 | ver `git log` | Puesta a punto (2026-12-01): herramientas de Playwright sin ruta escrita, demos reubicadas, versiones menores al día y un test intermitente arreglado |
 | 8 | ver `git log` | PostgreSQL 18 en Docker (2026-12-02): `compose.yaml`, `unaccent`, `pg_trgm`, collation ICU, copias con `pg_dump` y `music:restore` |
 | 9 | ver `git log` | Organizar, no montar sets (2026-12-06): Biblioteca de inicio, Generar simplificado y «Exportar todas» |
+| 10 | ver `git log` | Pulido visual (2026-12-06): 23 cambios aprobados antes de tocar nada, sin TailAdmin ni lógica nueva |
 
 Sin comprobar, porque en este PC no se puede:
 - Que rekordbox importe el `.m3u8` (Fase 5). El archivo sí está verificado: CRLF, UTF-8, orden y rutas de Windows.
 - El `musica.db` real de la versión Python (Fase 6). La importación está probada con una base de datos que sigue el esquema de SPEC §5.11. Si la real tiene otras columnas, el comando dice cuál falta.
 
-Las capturas de cada fase están en `.playwright-mcp/capturas/{fase-0,fase-2,…,fase-6,break-ui,usabilidad}/`.
+Las capturas de cada fase están en `.playwright-mcp/capturas/{fase-0,fase-2,…,fase-6,fase-9,fase-10,break-ui,usabilidad}/`. `fase-10/` tiene `antes/` y `despues/`: ocho pantallas a 1440 y 390 px, en oscuro y en claro.
 
 ## Plan en curso: Fases 7–15 (2026-12-01)
 
@@ -45,7 +46,7 @@ Están en SPEC.md §8, con su «Hecho cuando». Salen del documento «Plan — A
 | 7 | Puesta a punto: Playwright MCP y herramientas en la ruta nueva, versiones menores y modelo | Hecha (2026-12-01) |
 | 8 | PostgreSQL en Docker, con sus funciones propias (unaccent, pg_trgm, ICU) | Hecha (2026-12-02) |
 | 9 | Organizar, no montar sets: Biblioteca de inicio, Generar simplificado y «Exportar todas» | Hecha (2026-12-06) |
-| 10 | Pulido visual, sin TailAdmin | — |
+| 10 | Pulido visual, sin TailAdmin | Hecha (2026-12-06), a falta de que el usuario apruebe las capturas |
 | 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | — |
 | 12 | Importar el XML de rekordbox | — |
 | 13 | Tabla subgénero × percusión | — |
@@ -91,6 +92,13 @@ El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
   - **Página.** Muestra los 100 primeros temas (`GeneratePlaylist::SHOWN`) y dice que el `.m3u8` lleva todos. Elegir un preset pone su nombre a la playlist; guardar un preset, no. Los botones de guardar y descargar van arriba del panel de resultados, que es *sticky* en pantallas anchas.
   - **Comprobado y sin comprobar.** Recorrido con Playwright en la demo, capturas a 1440 px en oscuro y en claro (`.playwright-mcp/capturas/fase-9/`) y break-ui con la instancia de casos límite a 390 y 1440 px. Sin comprobar, porque en este PC no se puede: que rekordbox importe los `.m3u8` de «Exportar todas» (el formato lo cubren los tests).
   - **La demo** (`organizador_demo`) quedó con presets y playlists de prueba de esta fase.
+- **Pulido visual (Fase 10, 2026-12-06).** El usuario aprobó la lista de 23 cambios antes de empezar y decidió cuatro cosas: ocultar por defecto Género, Descubierta y Falta en Biblioteca (la ruta ya lo estaba; se activan con el botón de columnas), la key en gris (sin colores Camelot) y «Alguna»/«Todas» en Generar, con su significado en la ayuda del `?`. Sin dependencias, servicios ni lógica nueva. Lo que no es obvio:
+  - **Biblioteca.** El resumen es una línea («40 temas · 28 con energía · 12 por clasificar →»; «no encontrados» solo si los hay), así que **ya no se muestra «con percusión»** y SPEC §5.6 se cambió a eso. `LibraryStats` sigue calculando `withPercussion`, sin usarlo (lo puede aprovechar `music:pending` de la Fase 15 o quitarse). Artista y título van en una sola celda (`filament/tables/columns/identity.blade.php`) y las etiquetas, máx. 2 + «+N». Bajo 640 px las filas son de dos líneas, y por eso cada fila lleva dos `<select>` de rol (partial `filament/tables/partials/role-select.blade.php`) que el CSS alterna según el ancho. `ListSongs` lanza `app-row-saved` al guardar energía o rol y la fila hace un destello de 600 ms.
+  - **Clasificar.** La cola se pliega bajo `lg` («Cola · N pendientes»); desde `lg` el botón sale del orden de tabulación y quita `aria-expanded`. La barra de acciones es `fixed` y plana, y confirma con «Guardado ✓». No se tocó el reproductor ni los atajos.
+  - **Generar.** Los `Slider` son finos, con la burbuja de valor dentro de la tarjeta. Subgénero y Percusión van sin cajas anidadas y con un selector de «Alguna»/«Todas». En pantallas bajo `xl` hay una barra fija abajo con «N temas · Ver resultados» (`.app-counter-bar`), que se vuelve `inert` mientras el resultado se ve.
+  - **Etiquetas, Playlists y Ajustes.** Pestañas a la izquierda y con ancho máximo, nombre de etiqueta con el color de su categoría, cabeceras numéricas pegadas a su columna. Ajustes: «Guardar» pasa a la cabecera (`saveSettings`, Ctrl/Cmd+S) y `save()` queda como está.
+  - **Movimiento.** Todo entre 120 y 200 ms con ease-out, solo `transform`, `opacity`, color y fondo; `:active` a `scale(.97)` y `hover` solo con ratón (`@media (hover: hover)`). La regla global de `prefers-reduced-motion` recorta animaciones y transiciones. Ctrl+Enter no anima.
+  - **Comprobado.** Capturas «antes» y «después» (`.playwright-mcp/capturas/fase-10/`), recorrido en la demo y break-ui con la instancia de casos límite (`scrollWidth` igual al ancho en las ocho pantallas a 1440 y 390 px). Pendiente: que el usuario apruebe las capturas, que es el «Hecho cuando» de la fase.
 - **Diseño.** Estilo «true-black flat» (`.taste-skill/direction.json`): fondo #000, tarjetas #111 y paneles anidados #2a2a2a. El violeta queda para las acciones principales. Los colores de energía, roles y categorías están en `app/Support/Palette.php`.
 
 ## Playwright MCP en este proyecto
@@ -139,7 +147,7 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 - `#[Session]` guarda el estado de Generar entre visitas: cualquier rango que venga de la sesión o de un preset pasa por `withDefaults()`, que lo ajusta a los límites actuales. Un rango `null` deja el Slider sin tiradores.
 - Una rejilla (`display: grid`) con una ruta sin cortes dentro crece hasta su ancho: dale `grid-template-columns: minmax(0, 1fr)`.
 - El selector de Filament (`select.js`) se carga en diferido: en una captura justo después de cargar, un Select con valor puede salir vacío.
-- `SongFactory` mete un artista al azar en la ruta por defecto, aunque le pases otro `artist`. En un test que busque por nombre de artista o de carpeta, da siempre un `path` explícito: así fallaba 1 de cada 8 veces «it narrows the view by artist, title or path».
+- `SongFactory` mete un artista al azar en la ruta por defecto, aunque le pases otro `artist`. En un test que busque por nombre de artista o de carpeta, da siempre un `path` explícito: así fallaba 1 de cada 8 veces «it narrows the view by artist, title or path». Lo mismo con `musical_key`, que es al azar (24 valores): en un test que busque por key, dale una fija a los demás temas (fallaba 1 de cada 24 veces «finds text in songs word by word»). Y `Song::query()->limit(N)` sin `orderBy('id')` no tiene orden fijo en PostgreSQL tras un `UPDATE`: ordena siempre (fallaba «brings the history up to date…» de Generar).
 
 ## Pendiente
 

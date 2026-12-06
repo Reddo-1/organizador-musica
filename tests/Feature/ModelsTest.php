@@ -42,7 +42,7 @@ it('rejects a name that only differs in accents in the database', function () {
 
 it('finds text in songs word by word, ignoring accents and capitals', function () {
     $song = Song::factory()->create(['artist' => 'Ñandú', 'title' => 'Canción de cuna', 'musical_key' => '8A', 'path' => 'C:\DNB\01.mp3']);
-    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'path' => 'C:\DNB\02.mp3']);
+    Song::factory()->create(['artist' => 'Phibes', 'title' => 'Ruido', 'musical_key' => '1B', 'path' => 'C:\DNB\02.mp3']);
     $found = fn (string $text): array => Song::query()->matchingText($text)->pluck('id')->all();
 
     expect($found('cancion'))->toBe([$song->id])

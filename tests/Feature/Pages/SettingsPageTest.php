@@ -18,6 +18,23 @@ it('shows the current settings', function () {
         ]);
 });
 
+it('saves the settings from the Guardar button in the header', function () {
+    $folder = temporaryFolder();
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm([
+            'music_folder' => $folder,
+            'default_genre' => 'Neurofunk',
+            'subfolder_as_subgenre' => true,
+            'playlists_folder' => $folder.DIRECTORY_SEPARATOR.'Playlists',
+        ])
+        ->assertActionVisible('saveSettings')
+        ->callAction('saveSettings')
+        ->assertNotified('Ajustes guardados');
+
+    expect(app(Settings::class)->defaultGenre())->toBe('Neurofunk');
+});
+
 it('saves the settings', function () {
     $folder = temporaryFolder();
 

@@ -227,8 +227,8 @@ Expresión regular para la key Camelot en comentarios (sin distinguir mayúscula
   - Si no, se muestra el aviso "Configura ffmpeg para escucharlo aquí".
 
 ### 5.6 Biblioteca
-- Métricas arriba: total de temas, con energía, con percusión y archivos no encontrados.
-- Tabla con: artista, título, género, etiquetas (badges por categoría), energía, rol, año, descubierta, BPM, key y falta. La ruta también, pero oculta por defecto.
+- Resumen arriba, en una línea: total de temas, con energía y por clasificar (enlace a Clasificar). «No encontrados» solo sale si hay alguno.
+- Tabla con: artista, título, género, etiquetas (badges por categoría), energía, rol, año, descubierta, BPM, key y falta. La ruta, el género, la descubierta y la falta están ocultas por defecto (se activan con el botón de columnas).
 - Búsqueda, filtros por columna y ordenación. La energía y el rol se editan directamente en la tabla.
 - Acciones en bloque:
   - poner energía, rol o género;

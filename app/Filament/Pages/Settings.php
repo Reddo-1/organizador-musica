@@ -95,21 +95,24 @@ class Settings extends Page
             ->statePath('data');
     }
 
+    /** Guardar sits at the top: the page is a long column of sections, and the button belonged to none of them. */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('saveSettings')
+                ->label('Guardar')
+                ->action(fn () => $this->save(app(AppSettings::class)))
+                ->keyBindings(['mod+s']),
+        ];
+    }
+
     public function content(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Form::make([EmbeddedSchema::make('form')])
                     ->id('settings-form')
-                    ->livewireSubmitHandler('save')
-                    ->footer([
-                        Actions::make([
-                            Action::make('save')
-                                ->label('Guardar')
-                                ->submit('save')
-                                ->keyBindings(['mod+s']),
-                        ]),
-                    ]),
+                    ->livewireSubmitHandler('save'),
                 Section::make('Copias de seguridad')
                     ->description('Una al día, en la primera visita del día, hecha con pg_dump dentro del contenedor de PostgreSQL. Se guardan las '.config('music.backups_to_keep').' últimas. Para llevar tu biblioteca a otro PC, copia allí la más reciente y restáurala con php artisan music:restore (el README lo explica).')
                     ->aside()

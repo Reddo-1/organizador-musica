@@ -36,9 +36,18 @@
     --app-segmented-active: #ffffff;
     --app-row-hover: #f5f5f5;
     --app-slider-fill: #9ca3af;
+    --app-flash: rgb(124 58 237 / 0.1);
+
+    /* Motion: a strong ease-out and short durations (Emil). Only transform, opacity, colour and
+       background are ever animated; prefers-reduced-motion collapses them below. */
+    --app-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --app-fast: 120ms;
+    --app-base: 180ms;
+    --app-radius: 0.75rem;
 }
 
 :root.dark {
+    --app-flash: rgb(167 139 250 / 0.14);
     --app-ground: #000000;
     --app-surface: #111111;
     --app-border: transparent;
@@ -78,17 +87,31 @@
 }
 
 /* Surfaces: a 1px border on light, elevation by lightness alone on dark; never a shadow.
-   Soft radii, as the style deals them: 20px cards, pill buttons. */
+   Tool radii: 12px cards (a DJ tool, not a booking page), pill buttons. */
 .fi-section:not(.fi-section-not-contained):not(.fi-aside),
 .fi-section.fi-aside > .fi-section-content-ctn,
 .fi-empty-state:not(.fi-empty-state-not-contained),
 .fi-ta-ctn {
     box-shadow: 0 0 0 1px var(--app-border);
-    border-radius: 1.25rem;
+    border-radius: var(--app-radius);
 }
 
 .fi-btn:not(.fi-btn-group .fi-btn) {
     border-radius: 9999px;
+}
+
+/* Pressing answers: a button, the play control and the pills dip to .97 and come back. */
+.fi-btn,
+.fi-icon-btn,
+.app-listen,
+.app-segmented-item {
+    transition-property: transform, color, background-color, box-shadow, opacity;
+    transition-duration: var(--app-fast);
+    transition-timing-function: var(--app-ease);
+
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
 }
 
 /* A group of buttons (energy 1-5, set roles) is one pill split by hairlines. */
@@ -220,10 +243,10 @@
 
 /* A panel drawn by the app's own views: same surface as Filament's sections. */
 .app-panel {
-    border-radius: 1.25rem;
+    border-radius: var(--app-radius);
     background-color: var(--app-surface);
     box-shadow: 0 0 0 1px var(--app-border);
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 .app-panel-header {
@@ -442,24 +465,56 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The tabs start where the page does, not in the middle of it. */
+.fi-sc-tabs > .fi-tabs {
+    margin-inline: 0;
+    width: fit-content;
+    max-width: 100%;
+}
+
+/* Etiquetas: a list of names and counts does not need the width of the screen. */
+.app-tags-table {
+    max-width: 45rem;
+}
+
 /* ---- Biblioteca ---------------------------------------------------------------------- */
 
-.app-metrics {
-    padding-block: 0;
-}
-
-.app-stats-flush {
-    margin-top: 0;
-    border-block: 0;
-}
-
-.app-stat-share {
-    margin-inline-start: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 400;
+/* The library in one line: a sentence of figures, not a strip of tiles. */
+.app-libline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.5rem;
+    font-size: 0.875rem;
     color: var(--app-muted);
+
+    & strong {
+        font-weight: 500;
+        color: var(--app-text);
+    }
 }
 
+.app-libline-sep {
+    color: var(--app-rule-strong);
+}
+
+.app-libline-link {
+    color: var(--app-text);
+    text-underline-offset: 3px;
+    transition: color var(--app-fast) var(--app-ease);
+
+    @media (hover: hover) {
+        &:hover {
+            text-decoration-line: underline;
+        }
+    }
+
+    &.app-warning {
+        color: var(--app-warning) !important;
+    }
+}
+
+/* A key is a code, not a headline: monospace and grey. */
 .app-key {
     font-family: var(--font-mono);
 }
@@ -468,9 +523,28 @@
     font-size: 0.8125rem;
 }
 
+.app-key .fi-ta-text-item-label {
+    color: var(--app-muted);
+}
+
+/* A row that has just been saved (energy or role) glows for 600 ms and settles. */
+@keyframes app-flash {
+    from {
+        background-color: var(--app-flash);
+    }
+
+    to {
+        background-color: transparent;
+    }
+}
+
+.fi-ta-row.app-flash {
+    animation: app-flash 600ms var(--app-ease);
+}
+
 .app-tags {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.25rem;
     min-width: 0;
 
@@ -490,6 +564,7 @@
 }
 
 .app-tags-more {
+    flex: none;
     font-size: 0.75rem;
     color: var(--app-muted);
     align-self: center;
@@ -518,19 +593,26 @@
         height: calc(0.375rem + var(--step) * 0.1875rem);
         border-radius: 0.125rem;
         background-color: var(--app-meter-off);
-        transition: background-color 120ms ease-out;
+        transform-origin: bottom;
+        transition: background-color var(--app-fast) var(--app-ease), transform var(--app-fast) var(--app-ease);
     }
 
     &.is-on::after {
         background-color: var(--color-500);
     }
 
-    &:hover::after {
-        background-color: var(--app-meter-hover);
+    @media (hover: hover) {
+        &:hover::after {
+            background-color: var(--app-meter-hover);
+        }
+
+        &.is-on:hover::after {
+            background-color: var(--color-400);
+        }
     }
 
-    &.is-on:hover::after {
-        background-color: var(--color-400);
+    &:active::after {
+        transform: scaleY(0.88);
     }
 
     &:focus-visible {
@@ -557,17 +639,14 @@
     appearance: none;
     border: 0;
     border-radius: 9999px;
-    padding: 0.125rem 1.375rem 0.125rem 0.625rem;
+    padding: 0.125rem 1.125rem 0.125rem 0.625rem;
     font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.125rem;
     cursor: pointer;
     background-color: color-mix(in oklab, var(--color-500) 16%, transparent);
     color: var(--color-700);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23949494' stroke-width='1.4'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.4rem center;
-    background-size: 0.625rem;
+    transition: background-color var(--app-fast) var(--app-ease), color var(--app-fast) var(--app-ease);
 
     &:focus-visible {
         outline: 2px solid var(--primary-500);
@@ -595,14 +674,42 @@
     color: var(--color-300);
 }
 
+/* The chevron says "this opens" only when the pointer or focus is on it (always on touch). */
+.app-role {
+    position: relative;
+    display: inline-block;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset-inline-end: 0.4rem;
+        top: 50%;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-top: -0.25rem;
+        pointer-events: none;
+        background-color: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+        color: var(--app-muted);
+        opacity: 0.7;
+        transition: opacity var(--app-fast) var(--app-ease);
+    }
+}
+
+@media (hover: hover) {
+    .app-role:not(:hover):not(:focus-within)::after {
+        opacity: 0;
+    }
+}
+
 /* Player on the song card. */
 .app-player {
     display: grid;
     gap: 0.625rem;
-    border-radius: 1.25rem;
+    border-radius: var(--app-radius);
     background-color: var(--app-surface);
     box-shadow: 0 0 0 1px var(--app-border);
-    padding: 1rem 1.5rem;
+    padding: 0.875rem 1.25rem;
 }
 
 .app-audio {
@@ -638,15 +745,12 @@
     height: 1.75rem;
     border-radius: 9999px;
     color: var(--app-muted);
-    transition: background-color 150ms ease-out, color 150ms ease-out, transform 100ms ease-out;
 
-    &:is(button):hover {
-        background-color: var(--app-row-hover);
-        color: var(--app-text);
-    }
-
-    &:is(button):active {
-        transform: scale(0.92);
+    @media (hover: hover) {
+        &:is(button):hover {
+            background-color: var(--app-row-hover);
+            color: var(--app-text);
+        }
     }
 
     &:focus-visible {
@@ -687,7 +791,7 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-    border-radius: 1.25rem;
+    border-radius: var(--app-radius);
     padding: 0.5rem 0.75rem 0.5rem 1.25rem;
     background-color: var(--app-surface);
     box-shadow: 0 0 0 1px var(--app-rule-strong), 0 12px 32px -12px rgb(0 0 0 / 0.35);
@@ -724,10 +828,17 @@
     height: 2rem;
     border-radius: 9999px;
     color: var(--app-muted);
+    transition: background-color var(--app-fast) var(--app-ease), color var(--app-fast) var(--app-ease), transform var(--app-fast) var(--app-ease);
 
-    &:hover {
-        background-color: var(--app-row-hover);
-        color: var(--app-text);
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--app-row-hover);
+            color: var(--app-text);
+        }
+    }
+
+    &:active {
+        transform: scale(0.95);
     }
 
     &:focus-visible {
@@ -737,7 +848,7 @@
 
 .app-dock-enter,
 .app-dock-leave {
-    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    transition: opacity var(--app-base) var(--app-ease), transform var(--app-base) var(--app-ease);
 }
 
 .app-dock-from {
@@ -787,8 +898,16 @@
     padding-inline-end: 1.25rem;
 }
 
+/* A number is right-aligned and so is its header: the sort arrow goes before the label, so the
+   label ends exactly where the figures below it end. */
+.fi-ta-header-cell.fi-align-end .fi-ta-header-cell-sort-btn {
+    flex-direction: row-reverse;
+    /* The row is reversed, so its start is the right edge. */
+    justify-content: flex-start;
+}
+
 .fi-ta-text:not(.fi-inline) {
-    padding: 0.75rem 0.5rem;
+    padding: 0.4375rem 0.5rem;
 }
 
 .fi-ta-table .fi-ta-text-item {
@@ -797,10 +916,80 @@
 }
 
 .app-cell {
-    padding: 0.75rem 0.5rem;
+    padding: 0.4375rem 0.5rem;
+}
+
+/* The role sits under the energy meter only where the Rol column is not shown. */
+.app-role-under {
+    display: none;
+    margin-top: 0.25rem;
+}
+
+/* Narrow screens: a song is two lines, title over artist, with energy over role on the right. */
+.app-identity {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.app-identity-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--app-text);
+}
+
+.app-identity-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--app-muted);
+}
+
+@media (max-width: 47.99rem) {
+    .app-role-under {
+        display: block;
+    }
+}
+
+/* Filament prints the active-filter count even when it is 0: the badge says nothing then. */
+.fi-icon-btn[data-filters='0'] .fi-icon-btn-badge-ctn {
+    display: none;
+}
+
+/* The row checkbox shows when the pointer is on the row or something is selected; the select-all box stays. */
+@media (hover: hover) {
+    .fi-ta-ctn:not(:has(.fi-ta-record-checkbox:checked)) .fi-ta-row:not(:hover):not(:focus-within) .fi-ta-record-checkbox {
+        opacity: 0;
+    }
+}
+
+.fi-ta-record-checkbox {
+    transition: opacity var(--app-fast) var(--app-ease);
+}
+
+/* The bulk-actions slot reserves a 36px line even while nothing is selected (its dropdown is
+   x-show'n): without a selection it is only an empty band above the search box. */
+.fi-ta-header-toolbar > .fi-ta-actions:has(> .fi-dropdown[style*='display: none']) {
+    display: none;
+}
+
+/* Filament gives the checkbox cell 16px above and below (a 52px row): bring it to the rest's rhythm. */
+.fi-ta-table > tbody > tr > .fi-ta-selection-cell {
+    padding-block: 0.6875rem;
 }
 
 @media (max-width: 40rem) {
+    /* Anterior / Siguiente shrink to their arrows so the four buttons fit one row. */
+    .app-nav-btn {
+        font-size: 0;
+        gap: 0;
+        padding-inline: 0.625rem;
+    }
+
     .app-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -819,6 +1008,8 @@
 
 .app-classify-head {
     display: grid;
+    /* minmax(0, …): the segmented control scrolls inside the card instead of widening it. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
 }
 
@@ -855,7 +1046,7 @@
     height: 100%;
     border-radius: inherit;
     background-color: var(--primary-500);
-    transition: width 240ms ease-out;
+    transition: width 240ms var(--app-ease);
 }
 
 .app-classify-controls {
@@ -871,10 +1062,13 @@
     max-width: 22rem;
 }
 
-/* A segmented track: the active segment is a raised pill, not the accent. */
+/* A segmented track: the active segment is a raised pill, not the accent. On a phone it scrolls
+   sideways instead of breaking into two rows. */
 .app-segmented {
     display: inline-flex;
-    flex-wrap: wrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 0.125rem;
     border-radius: 9999px;
     padding: 0.1875rem;
@@ -886,14 +1080,17 @@
     align-items: center;
     gap: 0.375rem;
     border-radius: 9999px;
+    flex: none;
     padding: 0.3125rem 0.75rem;
     font-size: 0.8125rem;
     font-weight: 500;
+    white-space: nowrap;
     color: var(--app-muted);
-    transition: background-color 120ms ease-out, color 120ms ease-out;
 
-    &:hover {
-        color: var(--app-text);
+    @media (hover: hover) {
+        &:hover {
+            color: var(--app-text);
+        }
     }
 
     &.is-active {
@@ -919,10 +1116,71 @@
 }
 
 .app-queue-head {
+    padding: 0 0.5rem 0.5rem;
+}
+
+/* The header is the fold's button below lg; from lg up it is just a heading. */
+.app-queue-toggle {
     display: flex;
+    width: 100%;
     align-items: baseline;
     justify-content: space-between;
-    padding: 0 0.5rem 0.5rem;
+    gap: 0.5rem;
+    text-align: start;
+}
+
+.app-queue-chevron {
+    display: none;
+    align-self: center;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: auto;
+    color: var(--app-muted);
+    transition: transform var(--app-base) var(--app-ease);
+
+    &.is-open {
+        transform: rotate(180deg);
+    }
+}
+
+@media (max-width: 63.99rem) {
+    .app-queue {
+        padding-block: 0.75rem;
+    }
+
+    .app-queue-head {
+        padding-bottom: 0;
+    }
+
+    .app-queue-toggle {
+        cursor: pointer;
+        align-items: center;
+    }
+
+    .app-queue-chevron {
+        display: block;
+    }
+
+    .app-queue-of {
+        display: none;
+    }
+
+    .app-queue .app-queue-list {
+        display: none;
+        margin-top: 0.5rem;
+    }
+
+    .app-queue.is-open .app-queue-list {
+        display: grid;
+    }
+}
+
+@media (min-width: 64rem) {
+    .app-queue-toggle {
+        cursor: default;
+        pointer-events: none;
+    }
 }
 
 .app-queue-list {
@@ -943,13 +1201,21 @@
     border-radius: 0.625rem;
     padding: 0.375rem 0.5rem;
     text-align: start;
+    transition: background-color var(--app-fast) var(--app-ease), opacity var(--app-base) var(--app-ease);
 
-    &:hover {
-        background-color: var(--app-row-hover);
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--app-row-hover);
+        }
     }
 
     &.is-current {
         background-color: var(--app-segmented-active);
+    }
+
+    /* Already classified in this view: still listed, but out of the way. */
+    &.is-done:not(.is-current) {
+        opacity: 0.45;
     }
 
     &:focus-visible {
@@ -1011,6 +1277,37 @@
     color: var(--app-muted);
 }
 
+/* The save bar keeps Filament's fixed position but sits exactly over the form column: no box, no
+   ring, no shadow; the card fades out under it. */
+.fi-sc-actions.fi-sticky .fi-ac {
+    margin-inline: 0;
+    width: 100%;
+    padding: 1.25rem 0 0.75rem;
+    border-radius: 0;
+    box-shadow: none;
+    background: linear-gradient(to top, var(--app-ground) 62%, transparent);
+
+    @media (min-width: 48rem) {
+        bottom: 0;
+    }
+}
+
+/* "Guardado" replaces the label of the main button for a second after a save. Instant, no motion. */
+.fi-sc-actions.fi-sticky .fi-ac.is-saved .fi-btn:first-child {
+    position: relative;
+    color: transparent;
+
+    &::after {
+        content: 'Guardado ✓';
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+        font-weight: 600;
+    }
+}
+
 kbd {
     display: inline-block;
     min-width: 1.375rem;
@@ -1036,6 +1333,63 @@ kbd {
         font-weight: 500;
         color: var(--app-text);
         margin-inline-end: 0.25rem;
+    }
+}
+
+/* The figure is a new element whenever it changes (wire:key): it comes in from a dimmer state. */
+.app-counter-figure {
+    animation: app-figure-in var(--app-base) var(--app-ease);
+}
+
+@keyframes app-figure-in {
+    from {
+        opacity: 0.3;
+    }
+}
+
+/* A phone only: the bar that keeps the figure and the way to the result in reach. */
+.app-counter-bar {
+    display: none;
+}
+
+@media (max-width: 79.99rem) {
+    .app-counter-bar {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+        background-color: var(--app-surface);
+        box-shadow: 0 -1px 0 0 var(--app-rule-strong);
+        transition-property: transform, opacity;
+        transition-duration: var(--app-base);
+        transition-timing-function: var(--app-ease);
+
+        &.is-hidden {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        & .app-counter-bar-text {
+            font-size: 0.875rem;
+            color: var(--app-muted);
+        }
+
+        & .app-counter-bar-text strong {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--app-text);
+        }
+    }
+
+    /* Room for the bar under the last control. */
+    .app-generate {
+        padding-bottom: 4.5rem;
     }
 }
 
@@ -1234,6 +1588,101 @@ kbd {
 /* Range sliders are controls, not data: a neutral fill, so a page of full ranges is not a wall of violet. */
 .fi-fo-slider .noUi-connect {
     background-color: var(--app-slider-fill);
+}
+
+/*
+ * A thin track, a light range between two round handles. The value bubbles hang over the handles,
+ * so the track is inset: at the ends of the range a bubble stays inside the card.
+ */
+.fi-fo-slider.noUi-horizontal {
+    height: 0.25rem;
+    margin-inline: 1.5rem;
+    margin-top: 2rem;
+    box-shadow: none;
+    border-radius: 9999px;
+
+    & .noUi-connects {
+        border-radius: 9999px;
+        background-color: var(--app-meter-off);
+    }
+
+    & .noUi-handle {
+        width: 1rem;
+        height: 1rem;
+        right: -0.5rem;
+        top: -0.375rem;
+        border: 0;
+        border-radius: 9999px;
+        background-color: var(--app-text);
+        box-shadow: 0 0 0 3px var(--app-surface);
+        cursor: grab;
+        transition: transform var(--app-fast) var(--app-ease);
+
+        &::before,
+        &::after {
+            display: none;
+        }
+
+        &:active {
+            transform: scale(1.15);
+            cursor: grabbing;
+        }
+    }
+
+    & .noUi-tooltip {
+        bottom: 170%;
+        padding: 0.0625rem 0.375rem;
+        border-radius: 0.375rem;
+        background-color: var(--app-meter-off);
+        box-shadow: none;
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        line-height: 1.25rem;
+        color: var(--app-text);
+    }
+}
+
+/* A category of tags: its name, then Incluir / Excluir side by side; no box inside the card. */
+.fi-fieldset.app-tagfilter {
+    border: 0;
+    padding: 0;
+
+    & > legend {
+        margin: 0 0 0.5rem;
+        padding: 0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--app-text);
+    }
+
+    /* «Si incluyes varias» and its two choices share one line: the label never wraps. */
+    & .fi-fo-toggle-buttons-wrp {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem 0.75rem;
+
+        & > .fi-fo-field-label-col {
+            flex: none;
+            padding-top: 0;
+        }
+
+        & .fi-fo-field-label-ctn {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            white-space: nowrap;
+        }
+
+        & > .fi-fo-field-content-col {
+            flex: none;
+        }
+    }
+}
+
+/* «Todos», «Cualquiera», «Ninguna» are real states of the filter, not hints to fill in: normal ink. */
+.fi-fo-select .fi-select-input-placeholder {
+    color: var(--app-text);
 }
 
 /* ---- Ajustes: copias ------------------------------------------------------------------ */

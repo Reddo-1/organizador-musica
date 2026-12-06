@@ -49,31 +49,40 @@ final class SongsTable
                     ->view('filament.tables.columns.listen')
                     ->width('2.5rem')
                     ->disabledClick(),
+                // Narrow screens get one two-line cell (title over artist) instead of two columns.
+                ViewColumn::make('identity')
+                    ->label('Tema')
+                    ->view('filament.tables.columns.identity')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('artist', $direction)->orderBy('title', $direction))
+                    ->hiddenFrom('md'),
                 TextColumn::make('artist')
                     ->label('Artista')
                     ->searchable()
                     ->sortable()
                     ->placeholder('—')
-                    ->width('10rem')
+                    ->width('12rem')
                     ->wrap()
-                    ->lineClamp(2),
+                    ->lineClamp(2)
+                    ->visibleFrom('md'),
                 TextColumn::make('title')
                     ->label('Título')
                     // The format tells apart the MP3 and the AIFF of the same song.
                     ->formatStateUsing(fn (Song $record): HtmlString => new HtmlString(e($record->title).' <span class="app-format">'.e(strtoupper($record->extension())).'</span>'))
                     ->searchable()
                     ->sortable()
-                    ->width('14rem')
+                    ->width('18rem')
                     ->wrap()
-                    ->lineClamp(2),
+                    ->lineClamp(2)
+                    ->visibleFrom('md'),
+                // A genre is a few words and rarely tells songs apart in a drum and bass library:
+                // off by default, one click in the column selector brings it back.
                 TextColumn::make('genre.name')
                     ->label('Género')
                     ->sortable()
                     ->placeholder('—')
-                    // A genre is a few words: on one line it keeps the rows short.
                     ->width('9rem')
                     ->visibleFrom('md')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('tags')
                     ->label('Etiquetas')
                     ->view('filament.tables.columns.tags')
@@ -89,6 +98,7 @@ final class SongsTable
                     ->label('Rol')
                     ->view('filament.tables.columns.role')
                     ->sortable()
+                    ->visibleFrom('md')
                     ->disabledClick(),
                 TextColumn::make('song_year')
                     ->label('Año')
@@ -102,13 +112,14 @@ final class SongsTable
                     ->placeholder('—')
                     ->alignEnd()
                     ->visibleFrom('md')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('bpm')
                     ->label('BPM')
                     ->sortable()
                     ->placeholder('—')
                     ->formatStateUsing(fn (?float $state): string => self::bpm($state))
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->visibleFrom('md'),
                 TextColumn::make('musical_key')
                     ->label('Key')
                     ->sortable()
@@ -122,7 +133,9 @@ final class SongsTable
                     ->badge()
                     ->color('warning')
                     ->sortable()
-                    ->visibleFrom('md'),
+                    ->visibleFrom('md')
+                    // The ▶ of a missing song already says so, and the library line counts them.
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('path')
                     ->label('Ruta')
                     ->formatStateUsing(fn (string $state): HtmlString => PathHtml::render($state, 'app-path-cell'))
@@ -136,6 +149,8 @@ final class SongsTable
             ->searchUsing(fn (Builder $query, string $search): Builder => $query->matchingText($search))
             ->filters(self::filters())
             ->filtersFormColumns(2)
+            // Filament always prints the count; with no filter on, the 0 is noise (hidden in the theme).
+            ->filtersTriggerAction(fn (Action $action, Table $table): Action => $action->extraAttributes(['data-filters' => $table->getActiveFiltersCount()]))
             ->toolbarActions([
                 BulkActionGroup::make(self::bulkActions())->label('Editar los seleccionados'),
             ])

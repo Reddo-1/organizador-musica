@@ -7,7 +7,7 @@
 @endphp
 
 {{-- The energy scale as a meter: click a bar to set it, click the current one to clear it. --}}
-<div class="app-cell">
+<div class="app-cell app-energy-cell" data-song="{{ $song->id }}">
 <div
     @class(['app-energy', 'fi-color', 'fi-color-'.Palette::energy($energy) => $energy !== null])
     role="radiogroup"
@@ -27,5 +27,10 @@
     @endforeach
 
     <span class="app-energy-value app-num">{{ $energy ?? '—' }}</span>
+</div>
+
+{{-- Narrow screens have no Rol column: the role sits under the meter (hidden from md up). --}}
+<div class="app-role-under">
+    @include('filament.tables.partials.role-select', ['song' => $song])
 </div>
 </div>

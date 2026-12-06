@@ -7,7 +7,7 @@
     $tags = $song->tags
         ->sortBy(fn ($tag) => [array_search($tag->category, $categories, true), mb_strtolower($tag->name)])
         ->values();
-    $visible = $tags->take(4);
+    $visible = $tags->take(2);
 @endphp
 
 <div class="app-cell app-tags">
@@ -20,6 +20,6 @@
     @endforelse
 
     @if ($tags->count() > $visible->count())
-        <span class="app-tags-more" title="{{ $tags->slice(4)->pluck('name')->join(', ') }}">+{{ $tags->count() - $visible->count() }}</span>
+        <span class="app-tags-more" title="{{ $tags->slice(2)->pluck('name')->join(', ') }}">+{{ $tags->count() - $visible->count() }}</span>
     @endif
 </div>

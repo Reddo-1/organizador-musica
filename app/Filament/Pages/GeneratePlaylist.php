@@ -35,6 +35,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -425,7 +426,8 @@ class GeneratePlaylist extends Page
                 $options = fn (): array => Tag::query()->where('category', $category)->orderBy('name')->pluck('name', 'id')->all();
 
                 return Fieldset::make($label)
-                    ->columns(['default' => 1, 'sm' => 2])
+                    ->extraAttributes(['class' => 'app-tagfilter'])
+                    ->columns(['default' => 2])
                     ->schema([
                         Select::make("tags.{$category}.include")
                             ->label('Incluir')
@@ -443,8 +445,11 @@ class GeneratePlaylist extends Page
                             ->live(),
                         ToggleButtons::make("tags.{$category}.mode")
                             ->label('Si incluyes varias')
-                            ->options([SongFilter::ANY => 'Tiene alguna (OR)', SongFilter::ALL => 'Tiene todas (AND)'])
+                            ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, 'Alguna: el tema tiene al menos una de las etiquetas incluidas. Todas: las tiene todas.')
+                            ->options([SongFilter::ANY => 'Alguna', SongFilter::ALL => 'Todas'])
                             ->grouped()
+                            ->size(Size::Small)
+                            ->inlineLabel()
                             ->live()
                             ->columnSpanFull(),
                     ]);

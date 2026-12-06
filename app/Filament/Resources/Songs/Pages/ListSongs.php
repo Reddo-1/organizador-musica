@@ -36,6 +36,7 @@ class ListSongs extends ListRecords
         }
 
         $editor->setEnergy(Song::query()->findOrFail($song)->id, $energy);
+        $this->dispatch('app-row-saved', song: $song);
     }
 
     /** Inline set role from the row's select. */
@@ -46,5 +47,6 @@ class ListSongs extends ListRecords
         }
 
         $editor->setRole(Song::query()->findOrFail($song)->id, $role);
+        $this->dispatch('app-row-saved', song: $song);
     }
 }
