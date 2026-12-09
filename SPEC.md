@@ -105,7 +105,7 @@ Es una herramienta para **organizar** la música (por ejemplo, subgénero neurof
 |---|---|---|
 | **taste-skill** (Leonxlnx) | Criterio de diseño de interfaces, para evitar el aspecto genérico de "hecho por IA" | `npx skills@latest add Leonxlnx/taste-skill -a claude-code --skill '*' -y` |
 | **Skills de Emil Kowalski** | Animaciones y microinteracciones, revisión de animaciones y pruebas de estrés de la UI | `npx skills@latest add emilkowalski/skills -a claude-code --skill '*' -y` |
-| **Playwright MCP** | Que Claude Code abra la app en un navegador, la use y haga capturas para verificar la UI | `claude mcp add playwright -- npx @playwright/mcp@latest` |
+| **Playwright MCP** | Que Claude Code abra la app en una ventana de Chrome, la use y compruebe la UI | `claude mcp add playwright -- npx @playwright/mcp@latest` |
 
 - Las skills se instalan a nivel de proyecto, en `.claude/skills/`, y se suben a git junto con el código.
 - En Windows nativo, si `/mcp` muestra *playwright* como *Failed to connect*, hay que quitarlo con `claude mcp remove playwright` y volver a añadirlo con:
@@ -345,7 +345,7 @@ Abre la base de datos vieja **en solo lectura** mediante una conexión SQLite ex
 - Al cerrar cada fase con UI, usa **`break-ui`** para probar las pantallas con datos extremos: nombres muy largos, listas vacías, 500 temas.
 - **El stack de la sección 0 manda sobre las skills.** No cambies de framework ni añadas librerías de UI aunque una skill lo sugiera (p. ej. `pick-ui-library`). Con Filament, aplica el diseño mediante su tema personalizado y las vistas de las páginas propias, sin sustituir sus componentes.
 - Ignora las skills que no aplican a este proyecto (Swift, Expo/React Native, generación de imágenes, Stitch).
-- **Verificación visual con Playwright MCP.** En cada fase con UI, abre la app en el navegador y recorre el flujo de los puntos "Hecho cuando". Haz capturas a 1440 px de ancho en modo oscuro y en modo claro, revísalas contra la sección 6, corrige lo que no cuadre y enséñame las capturas finales.
+- **Verificación visual con Playwright MCP.** En cada fase con UI, abre la app en el navegador y recorre el flujo de los puntos "Hecho cuando". Hazlo en una ventana de Chrome, a 1440 px y a 390 px de ancho, en modo oscuro y en modo claro, y corrige lo que no cuadre con la sección 6. Si necesitas ver una pantalla, haz una captura para ti, sin enseñármela, y bórrala después. Al terminar, dime en qué URLs entrar para revisarlo yo.
 - La Fase 0 crea un `CLAUDE.md` **corto**: comandos del proyecto, estas reglas y la frase "La especificación completa está en SPEC.md".
 
 ---
@@ -404,7 +404,7 @@ Copias diarias, botón Copia ahora y comando `music:import-legacy`.
 
 ### Fases 7–15 (plan del 2026-12-01)
 
-Salen del documento «Plan — App de música (rehacer)» y de las decisiones tomadas con el usuario el 2026-12-01. En cada fase: tests Pest de cada servicio nuevo, recorrido de «Hecho cuando» con Playwright sobre las demos, capturas a 1440 px en oscuro y en claro, `break-ui` si hay UI y `/code-review` en nivel medio antes del commit.
+Salen del documento «Plan — App de música (rehacer)» y de las decisiones tomadas con el usuario el 2026-12-01. En cada fase: tests Pest de cada servicio nuevo, recorrido de «Hecho cuando» con Playwright (ventana de Chrome) sobre las demos, en oscuro y en claro, `break-ui` si hay UI y `/code-review` en nivel medio antes del commit.
 
 **Fase 7 — Puesta a punto**
 - Playwright MCP registrado en la ruta nueva del proyecto (`~/desarrollo/proyectos_varios/organizador-musica`).
@@ -444,7 +444,7 @@ Sin TailAdmin y dentro del estilo «true-black flat». Se revisan todas las pant
 - mejor densidad y espaciado;
 - más movimiento y respuesta: transiciones y confirmaciones cortas, que respetan `prefers-reduced-motion`.
 
-*Hecho cuando:* apruebo la lista y las capturas de antes y después, en oscuro y en claro, a 1440 y a 390 px.
+*Hecho cuando:* apruebo la lista y reviso yo las pantallas entrando en la app, en oscuro y en claro, a 1440 y a 390 px.
 
 **Fase 11 — Reproductor**
 Tarjeta nueva con wavesurfer.js 7 en Clasificar y, en versión compacta, en el dock de Biblioteca.
@@ -518,7 +518,7 @@ Después planifica y ejecuta la Fase 0.
 ```
 Lee @SPEC.md y haz la Fase N. Cumple las reglas de la sección 7, incluidas las de diseño.
 Al terminar ejecuta los tests y enséñame la salida. Si la fase tiene UI, verifícala con
-Playwright y enséñame las capturas. Comprueba uno a uno los puntos de "Hecho cuando".
+Playwright (ventana de Chrome) y dime en qué URLs entrar a revisarla, sin enseñarme capturas. Comprueba uno a uno los puntos de "Hecho cuando".
 ```
 
 Modelo (decidido el 2026-12-01, con el plan Pro): `/model opusplan`, que usa Opus en modo plan y Sonnet al ejecutar. Esfuerzo medio, una fase por sesión y `/clear` entre fases.
