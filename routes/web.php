@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\SongAudioController;
+use App\Http\Controllers\SongCoverController;
+use App\Http\Controllers\SongPeaksController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -9,3 +11,5 @@ use Illuminate\Support\Facades\Route;
 Route::get('/biblioteca', fn (Request $request) => redirect('/'.($request->getQueryString() ? '?'.$request->getQueryString() : '')));
 
 Route::get('/songs/{song}/audio', SongAudioController::class)->name('songs.audio');
+Route::get('/songs/{song}/peaks', SongPeaksController::class)->name('songs.peaks');
+Route::get('/songs/{song}/cover', SongCoverController::class)->name('songs.cover');

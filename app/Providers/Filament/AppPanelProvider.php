@@ -18,6 +18,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AppPanelProvider extends PanelProvider
@@ -52,6 +53,8 @@ class AppPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             // Without a user there is no user menu, which is where Filament keeps the theme switcher.
             ->renderHook(PanelsRenderHook::TOPBAR_END, fn (): View => view('filament.theme-switcher'))
+            // The audio player of the song card and of Biblioteca (SPEC §8, Fase 11).
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => Blade::render("@vite('resources/js/player.js')"))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -17,6 +17,20 @@ $FF -c:a libvorbis -q:a 0 -metadata TITLE="Niebla" -metadata ARTIST="LSB" -metad
 $FF -c:a pcm_s16le -metadata title="Pulso" -metadata artist="AirGlo" -metadata date="2022" -metadata comment="2B" tagged.wav
 ```
 
+`cover.mp3`, `cover.aiff` y `cover.m4a` llevan además una carátula incrustada, un PNG liso de 16×16
+(`#7c3aed`):
+
+```sh
+ffmpeg -y -f lavfi -i color=c=0x7c3aed:s=16x16 -frames:v 1 cover.png
+IN="-f lavfi -i sine=frequency=440:duration=1 -i cover.png -map 0:a -map 1:v -c:v copy -disposition:v attached_pic"
+OUT="-ac 1 -ar 22050 -fflags +bitexact -flags:a +bitexact -metadata title=Con_Portada -metadata artist=Kanine"
+ffmpeg -y $IN $OUT -c:a libmp3lame -b:a 32k -id3v2_version 3 cover.mp3
+ffmpeg -y $IN $OUT -c:a pcm_s16be -write_id3v2 1 cover.aiff
+ffmpeg -y $IN $OUT -c:a aac -b:a 32k cover.m4a
+```
+
+El título es «Con Portada»; en la orden va con guion bajo para no romper la variable.
+
 ffmpeg escribe el comentario de los MP3 como `TXXX:comment` (lo usa `camelot-comment.mp3`).
 Mixed In Key escribe un `COMM`, que ffmpeg no sabe escribir, así que `camelot-comm.mp3` es una copia
 de `untagged.mp3` con una etiqueta ID3v2.3 escrita una sola vez con el escritor de getID3: título

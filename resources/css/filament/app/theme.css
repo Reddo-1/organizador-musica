@@ -37,6 +37,7 @@
     --app-row-hover: #f5f5f5;
     --app-slider-fill: #9ca3af;
     --app-flash: rgb(124 58 237 / 0.1);
+    --app-wave: #c2c2c2;
 
     /* Motion: a strong ease-out and short durations (Emil). Only transform, opacity, colour and
        background are ever animated; prefers-reduced-motion collapses them below. */
@@ -48,6 +49,7 @@
 
 :root.dark {
     --app-flash: rgb(167 139 250 / 0.14);
+    --app-wave: #5a5a5a;
     --app-ground: #000000;
     --app-surface: #111111;
     --app-border: transparent;
@@ -702,20 +704,293 @@
     }
 }
 
-/* Player on the song card. */
+/* The player (SPEC §8, Fase 11): on the song card and, compact, in Biblioteca's dock. */
 .app-player {
+    position: relative;
+    isolation: isolate;
     display: grid;
-    gap: 0.625rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    overflow: hidden;
     border-radius: var(--app-radius);
     background-color: var(--app-surface);
     box-shadow: 0 0 0 1px var(--app-border);
-    padding: 0.875rem 1.25rem;
+    padding: 1.25rem;
 }
 
-.app-audio {
+/* The cover, out of focus, behind a veil of the surface that keeps the text readable on any picture.
+   Without a cover only the veil is left, which over the surface is flat. */
+.app-player-bg {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    & img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.3);
+        filter: blur(32px) saturate(1.4);
+        opacity: 0.4;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--app-surface) 70%, transparent), color-mix(in srgb, var(--app-surface) 88%, transparent));
+    }
+}
+
+.app-player-head {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.app-player-names {
+    min-width: 0;
+}
+
+.app-player-title {
+    overflow-wrap: anywhere;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.625rem;
+    color: var(--app-text);
+}
+
+.app-player-artist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.25rem;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    color: var(--app-muted);
+}
+
+.app-player-energy {
+    flex: none;
+    border-radius: 9999px;
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.125rem;
+    white-space: nowrap;
+    background-color: color-mix(in oklab, var(--color-500) 18%, transparent);
+    color: var(--color-700);
+    transition: background-color var(--app-fast) var(--app-ease), color var(--app-fast) var(--app-ease);
+
+    &.is-empty {
+        background-color: transparent;
+        box-shadow: inset 0 0 0 1px var(--app-rule-strong);
+        color: var(--app-muted);
+    }
+}
+
+.dark .app-player-energy:not(.is-empty) {
+    color: var(--color-300);
+}
+
+.app-player-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+/* The height is held before wavesurfer arrives, so nothing jumps. */
+.app-wave {
+    min-width: 0;
+    height: 4.5rem;
+    cursor: pointer;
+
+    &.is-late {
+        animation: app-wave-in 150ms var(--app-ease);
+    }
+}
+
+@keyframes app-wave-in {
+    from {
+        opacity: 0.25;
+    }
+}
+
+.app-player-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.app-play {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    background-color: var(--primary-600);
+    color: #ffffff;
+    transition: background-color var(--app-fast) var(--app-ease), transform var(--app-fast) var(--app-ease);
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--primary-500);
+        }
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-500);
+        outline-offset: 2px;
+    }
+}
+
+.app-play-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.app-play .app-play-stop,
+.app-play.is-playing .app-play-start {
+    display: none;
+}
+
+.app-play.is-playing .app-play-stop {
     display: block;
-    width: 100%;
-    height: 2.5rem;
+}
+
+.app-player-time {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--app-muted);
+}
+
+.app-volume {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--app-muted);
+
+    & input {
+        appearance: none;
+        width: 6.5rem;
+        height: 1.25rem;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    & input::-webkit-slider-runnable-track {
+        height: 0.25rem;
+        border-radius: 9999px;
+        background: linear-gradient(to right, var(--app-text) var(--fill, 25%), var(--app-rule-strong) var(--fill, 25%));
+    }
+
+    & input::-webkit-slider-thumb {
+        appearance: none;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin-top: -0.25rem;
+        border-radius: 9999px;
+        background: var(--app-text);
+    }
+
+    & input::-moz-range-track {
+        height: 0.25rem;
+        border-radius: 9999px;
+        background: var(--app-rule-strong);
+    }
+
+    & input::-moz-range-progress {
+        height: 0.25rem;
+        border-radius: 9999px;
+        background: var(--app-text);
+    }
+
+    & input::-moz-range-thumb {
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--app-text);
+    }
+
+    & input:focus-visible {
+        border-radius: 9999px;
+        outline: 2px solid var(--primary-500);
+        outline-offset: 2px;
+    }
+}
+
+.app-autoplay {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin-inline-start: auto;
+    font-size: 0.8125rem;
+    color: var(--app-muted);
+
+    &:focus-visible {
+        border-radius: 0.375rem;
+        outline: 2px solid var(--primary-500);
+        outline-offset: 2px;
+    }
+
+    &[aria-checked='true'] {
+        color: var(--app-text);
+    }
+}
+
+.app-switch {
+    position: relative;
+    width: 1.75rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background-color: var(--app-meter-hover);
+    transition: background-color var(--app-fast) var(--app-ease);
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 0.125rem;
+        left: 0.125rem;
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 9999px;
+        background-color: #ffffff;
+        transition: transform var(--app-fast) var(--app-ease);
+    }
+}
+
+.app-autoplay[aria-checked='true'] .app-switch {
+    background-color: var(--primary-600);
+
+    &::after {
+        transform: translateX(0.75rem);
+    }
+}
+
+.app-player-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+}
+
+.app-player-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 0.75rem;
+    color: var(--app-muted);
 }
 
 .app-player-meta {
@@ -735,6 +1010,19 @@
 .app-player-notice {
     font-size: 0.875rem;
     color: var(--app-muted);
+}
+
+/* Keyboard shortcuts mean nothing on a touch screen. */
+@media (hover: none) {
+    .app-player-keys {
+        display: none;
+    }
+}
+
+@media (max-width: 40rem) {
+    .app-player .app-volume input {
+        height: 2.75rem;
+    }
 }
 
 /* Biblioteca: ▶ in each row plays in the dock below. */
@@ -786,19 +1074,30 @@
 .app-dock {
     position: fixed;
     z-index: 30;
+    isolation: isolate;
     inset-inline: 1rem;
     bottom: 1rem;
     display: flex;
     align-items: center;
     gap: 1rem;
+    overflow: hidden;
     border-radius: var(--app-radius);
-    padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+    padding: 0.5rem 0.75rem;
     background-color: var(--app-surface);
     box-shadow: 0 0 0 1px var(--app-rule-strong), 0 12px 32px -12px rgb(0 0 0 / 0.35);
 
-    & .app-audio {
-        flex: 1 1 auto;
-        min-width: 0;
+    & .app-play {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    & .app-wave {
+        flex: 1 1 0;
+        height: 2rem;
+    }
+
+    & .app-volume input {
+        width: 5rem;
     }
 }
 
@@ -810,7 +1109,7 @@
 }
 
 .app-dock-label {
-    flex: 0 1 18rem;
+    flex: 0 1 16rem;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -818,6 +1117,12 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--app-text);
+}
+
+.app-dock-failed {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.875rem;
 }
 
 .app-dock-close {
@@ -861,7 +1166,25 @@
     padding-bottom: 5.5rem;
 }
 
+/* On a phone: title and volume give their room to the waveform, and the targets grow to 44px. */
 @media (max-width: 40rem) {
+    .app-dock {
+        inset-inline: 0.5rem;
+        bottom: 0.5rem;
+        gap: 0.625rem;
+        padding-inline: 0.5rem;
+
+        & .app-play,
+        & .app-dock-close {
+            width: 2.75rem;
+            height: 2.75rem;
+        }
+
+        & .app-volume {
+            display: none;
+        }
+    }
+
     .app-dock-label {
         display: none;
     }

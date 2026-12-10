@@ -91,3 +91,48 @@ it('points to Escanear when the library is empty, whatever the view', function (
         ->assertSee('Escanear carpeta')
         ->assertDontSee('Todos los temas tienen energía.');
 });
+
+it('lets the player start by itself only right after moving to another song', function () {
+    Livewire::test(Classify::class)
+        ->assertSeeHtml('data-autoplay="0"')
+        ->call('next')
+        ->assertSeeHtml('data-autoplay="1"')
+        // Any other round trip keeps the song, and must not restart it.
+        ->call('setEnergy', 2)
+        ->assertSeeHtml('data-autoplay="0"')
+        ->call('previous')
+        ->assertSeeHtml('data-autoplay="1"')
+        ->call('selectSong', $this->songs[3]->id)
+        ->assertSeeHtml('data-autoplay="1"')
+        ->call('setEnergy', 4)
+        ->call('saveAndNext')
+        ->assertSet('songId', $this->songs[4]->id)
+        ->assertSeeHtml('data-autoplay="1"')
+        ->set('queueView', 'todas')
+        ->assertSeeHtml('data-autoplay="0"')
+        ->set('search', 'kanine')
+        ->assertSeeHtml('data-autoplay="0"');
+});
+
+it('shows «Sin energía» on the player when the energy is cleared with «–»', function () {
+    Livewire::test(Classify::class)
+        ->call('setEnergy', 3)
+        ->assertSee('Energía 3')
+        ->fillForm(['energy' => 0])
+        ->assertSee('Sin energía')
+        ->assertDontSee('Energía 0');
+});
+
+it('shows the player with the shortcuts, and the autoplay switch only here', function () {
+    $this->songs[0]->update(['path' => putTrack(temporaryFolder(), 'a.mp3'), 'bpm' => 174]);
+
+    Livewire::test(Classify::class)
+        ->assertSeeHtml('x-data="appPlayer()"')
+        ->assertSeeHtml('data-skip="22.07"')
+        ->assertSee('16 compases (22 s)')
+        ->assertSeeHtml('role="switch"');
+
+    $this->get("/biblioteca/{$this->songs[0]->id}/edit")
+        ->assertSee('16 compases (22 s)')
+        ->assertDontSee('role="switch"', escape: false);
+});

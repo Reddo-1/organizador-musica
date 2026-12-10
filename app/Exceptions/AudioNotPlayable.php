@@ -21,4 +21,9 @@ class AudioNotPlayable extends RuntimeException
     {
         return new self("ffmpeg no pudo convertir «{$song->displayName()}»: {$detail}");
     }
+
+    public static function peaksFailed(Song $song, string $detail): self
+    {
+        return new self("ffmpeg no pudo leer la onda de «{$song->displayName()}»: {$detail}");
+    }
 }

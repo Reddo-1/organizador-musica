@@ -1,10 +1,10 @@
 @php
     /** @var \App\Models\Song $song */
     use App\Services\AudioPreview;
+    use App\Services\SongPlayback;
 
     $song = $getRecord();
-    $preview = app(AudioPreview::class);
-    $status = $preview->status($song);
+    $status = app(AudioPreview::class)->status($song);
     $unavailable = match ($status) {
         AudioPreview::MISSING => 'No se encuentra el archivo',
         AudioPreview::NEEDS_FFMPEG => 'Configura ffmpeg para escucharlo aquí',
@@ -27,12 +27,7 @@
             x-bind:aria-pressed="($store.appDock && $store.appDock.id === {{ $song->id }} && $store.appDock.playing) ? 'true' : 'false'"
             aria-label="Escuchar {{ $song->displayName() }}"
             title="Escuchar"
-            x-on:click.prevent.stop="$dispatch('app-dock-play', @js([
-                'id' => $song->id,
-                'src' => route('songs.audio', $song),
-                'retry' => $preview->hasFfmpeg() ? route('songs.audio', [$song, 'preview' => 1]) : null,
-                'label' => $song->displayName(),
-            ]))"
+            x-on:click.prevent.stop="$dispatch('app-dock-play', @js(app(SongPlayback::class)->for($song)))"
         >
             <x-filament::icon icon="heroicon-s-play" class="app-listen-icon app-listen-play" />
             <x-filament::icon icon="heroicon-s-pause" class="app-listen-icon app-listen-pause" />

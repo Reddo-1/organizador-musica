@@ -12,7 +12,7 @@ El proyecto está en `/home/ricardo/desarrollo/proyectos_varios/organizador-musi
 
 ## Qué está hecho
 
-Las fases previa y 0–10 de SPEC.md están terminadas, cada una con su commit; las 11–15 están en «Plan en curso». `php artisan test` da 265 tests y 985 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
+Las fases previa y 0–11 de SPEC.md están terminadas, cada una con su commit; las 12–15 están en «Plan en curso». `php artisan test` da 293 tests y 1085 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
 
 | Fase | Commit | Contenido |
 |---|---|---|
@@ -30,6 +30,7 @@ Las fases previa y 0–10 de SPEC.md están terminadas, cada una con su commit; 
 | 8 | ver `git log` | PostgreSQL 18 en Docker (2026-12-02): `compose.yaml`, `unaccent`, `pg_trgm`, collation ICU, copias con `pg_dump` y `music:restore` |
 | 9 | ver `git log` | Organizar, no montar sets (2026-12-06): Biblioteca de inicio, Generar simplificado y «Exportar todas» |
 | 10 | ver `git log` | Pulido visual (2026-12-06): 23 cambios aprobados antes de tocar nada, sin TailAdmin ni lógica nueva |
+| 11 | ver `git log` | Reproductor (2026-12-10): wavesurfer.js, carátula, volumen bajo, autoplay y Espacio/←/→ |
 
 Sin comprobar, porque en este PC no se puede:
 - Que rekordbox importe el `.m3u8` (Fase 5). El archivo sí está verificado: CRLF, UTF-8, orden y rutas de Windows.
@@ -47,7 +48,7 @@ Están en SPEC.md §8, con su «Hecho cuando». Salen del documento «Plan — A
 | 8 | PostgreSQL en Docker, con sus funciones propias (unaccent, pg_trgm, ICU) | Hecha (2026-12-02) |
 | 9 | Organizar, no montar sets: Biblioteca de inicio, Generar simplificado y «Exportar todas» | Hecha (2026-12-06) |
 | 10 | Pulido visual, sin TailAdmin | Hecha (2026-12-06), a falta de que el usuario la revise entrando en la demo |
-| 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | — |
+| 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | Hecha (2026-12-10), a falta de que el usuario la revise entrando en la demo |
 | 12 | Importar el XML de rekordbox | — |
 | 13 | Tabla subgénero × percusión | — |
 | 14 | Calidad: transcodes, LUFS, espectrograma y duplicados | — |
@@ -99,6 +100,14 @@ El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
   - **Etiquetas, Playlists y Ajustes.** Pestañas a la izquierda y con ancho máximo, nombre de etiqueta con el color de su categoría, cabeceras numéricas pegadas a su columna. Ajustes: «Guardar» pasa a la cabecera (`saveSettings`, Ctrl/Cmd+S) y `save()` queda como está.
   - **Movimiento.** Todo entre 120 y 200 ms con ease-out, solo `transform`, `opacity`, color y fondo; `:active` a `scale(.97)` y `hover` solo con ratón (`@media (hover: hover)`). La regla global de `prefers-reduced-motion` recorta animaciones y transiciones. Ctrl+Enter no anima.
   - **Comprobado.** Recorrido en la demo y break-ui con la instancia de casos límite (`scrollWidth` igual al ancho en las ocho pantallas a 1440 y 390 px). Pendiente: que el usuario lo revise entrando en la demo (8765) y en la de casos límite (8766), que es el «Hecho cuando» de la fase.
+- **Reproductor (Fase 11, 2026-12-10).** El usuario decidió el volumen inicial (deslizador al 25 %; el volumen real es posición²) y el autoplay (activado), los dos recordados en `localStorage` (`app.player.volume` y `app.player.autoplay`). El resto lo propuse en el plan y lo aprobó. Lo que no es obvio:
+  - **Piezas.** `resources/js/player.js` (`Alpine.data('appPlayer')`, entrada propia de Vite cargada con un render hook; wavesurfer entra con `import()`), la tarjeta `filament/songs/player.blade.php`, el dock `filament/songs/dock.blade.php` y los parciales de `filament/songs/partials/`. Servicios: `WaveformPeaks`, `SongCover` y `SongPlayback`, con la caché común en `App\Support\SongCache`.
+  - **Onda y carátula.** Se calculan la primera vez que se abre el tema y quedan en `storage/app/peaks` y `storage/app/covers` (`{id}-{mtime}`; una marca `.none` si no hay carátula). Un archivo que ffmpeg no sabe leer se reintenta en cada visita y se anota en el log. Sin ffmpeg, la onda es una línea plana en la que también se puede saltar.
+  - **wavesurfer 7.12 (`~7.12.12`).** La 8.x no está autorizada y cambia la API.
+  - **Autoplay** solo al pasar de tema en Clasificar (`Classify::startsPlaying()`), nunca al abrir la página, al buscar o al cambiar de vista.
+  - **Atajos.** No actúan mientras se escribe, con un modal abierto ni con el foco del teclado en el volumen (ahí las flechas mueven el deslizador). Tras usar con el ratón el volumen o el interruptor, sueltan el foco para que Espacio, ← → y 1–5 sigan valiendo. Con el foco del teclado en el interruptor, Espacio lo cambia.
+  - **Revisión de código** (nivel medio): arreglados tres fallos y el interruptor; sin tocar, a propósito, que las peticiones de onda de temas ya pasados no se cancelan (decodificar 3 minutos tarda 0,2–0,3 s aquí y cancelar en el navegador no para ffmpeg) y que no se recuerda un fallo de ffmpeg.
+  - **Comprobado** en la demo y con break-ui en la de casos límite (sus temas no tienen archivo: allí se ven el aviso de «No se encuentra» y los nombres largos, no la onda). Pendiente: que el usuario lo revise, y el AIFF y la fluidez en el PC con la música.
 - **Diseño.** Estilo «true-black flat» (`.taste-skill/direction.json`): fondo #000, tarjetas #111 y paneles anidados #2a2a2a. El violeta queda para las acciones principales. Los colores de energía, roles y categorías están en `app/Support/Palette.php`.
 
 ## Playwright MCP en este proyecto
@@ -115,6 +124,7 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 - **Capturas solo para ti (decidido el 2026-12-09).** Puedes hacer capturas para revisar tú, pero no se las enseñes al usuario ni las guardes por fases: bórralas al acabar. Al terminar una fase con UI, dile en qué URLs entrar para revisarla (él recuerda cómo estaba antes) y deja arrancada la demo que haga falta. No pases `filename` a `browser_take_screenshot`: se resolvería contra una ruta de Windows que no existe. Se guardan solas como `.playwright-mcp/page-<fecha>.png`.
 - **Comprobación de cada fase con UI:** con las herramientas `mcp__playwright__browser_*`, que abren una ventana de Chrome (no con `pw.mjs`, que va sin ventana): `browser_resize` a 1440×900 y a 390 px, en oscuro y en claro, mirando con `browser_snapshot` y `browser_evaluate`. El tema se cambia con `localStorage.setItem('filament:theme:mode', 'light' | 'dark')` y recargando. Para break-ui, mira también 390 px y que `document.documentElement.scrollWidth` no pase del ancho de la ventana.
 - **Selectores útiles:** notificaciones `.fi-no-notification` (filtra por texto), modales `.fi-modal-window`, filas `.fi-ta-row`, temas de Generar y de una playlist `.app-songlist-item`, panel de resultados `.app-results-sticky` y cuerpo `.app-results-body`. Los `ToggleButtons` no son `role=button`: usa `getByText('…', { exact: true })`.
+- **Ancho de la ventana (pedido por el usuario el 2026-12-10): que la página ocupe todo el navegador.** `browser_resize` fija un ancho emulado que no sigue a la ventana. Después de medir a 1440 o 390 px: `browser_close`, `browser_navigate` y maximizar por CDP (`page.context().newCDPSession(page)`, `Browser.getWindowForTarget` y `Browser.setWindowBounds` con `windowState: 'maximized'`).
 - **`browser_run_code_unsafe` corre fuera de la página.** `document` no existe ahí: usa `page.evaluate(() => …)`.
 - **`pw.mjs`, solo para automatizar sin pantalla (no para comprobar una fase):** `. ~/.nvm/nvm.sh && node .playwright-mcp/tools/pw.mjs pasos.json carpeta-salida/`. Lanza el mismo servidor MCP sin ventana y aislado, y ejecuta una lista de pasos `{tool, args, save, print, max}`; hay ejemplos en `tools/steps/`. Los scripts de `tools/` calculan la ruta del proyecto desde su propio archivo (`pw.mjs` saca la ruta de Windows de la salida con `wslpath -w`), así que se lanzan desde cualquier carpeta. Cada ejecución es un navegador nuevo, así que el estado de sesión (`#[Session]`, el borrador de Generar) no pasa de una a otra.
 - `.playwright-mcp/` está en `.gitignore`: las herramientas y las demos solo existen en este PC.
@@ -147,6 +157,9 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 - `#[Session]` guarda el estado de Generar entre visitas: cualquier rango que venga de la sesión o de un preset pasa por `withDefaults()`, que lo ajusta a los límites actuales. Un rango `null` deja el Slider sin tiradores.
 - Una rejilla (`display: grid`) con una ruta sin cortes dentro crece hasta su ancho: dale `grid-template-columns: minmax(0, 1fr)`.
 - El selector de Filament (`select.js`) se carga en diferido: justo después de cargar, un Select con valor puede salir vacío.
+- wavesurfer con un `<audio>` propio (`media`): hay que darle `url`, `peaks` y `duration` ya al crearlo y cargar siempre con el `src` actual del elemento; sin picos descarga el archivo entero para decodificarlo y le cambia el `src`.
+- wavesurfer pinta el progreso con `source-in` sobre la onda, así que `progressColor` hereda la transparencia de `waveColor`: la onda (`--app-wave`) va en un color opaco.
+- El botón «–» de energía deja `"0"` en `$wire.data.energy`, que en JavaScript es verdadero: compara con `Number(...)`.
 - `SongFactory` mete un artista al azar en la ruta por defecto, aunque le pases otro `artist`. En un test que busque por nombre de artista o de carpeta, da siempre un `path` explícito: así fallaba 1 de cada 8 veces «it narrows the view by artist, title or path». Lo mismo con `musical_key`, que es al azar (24 valores): en un test que busque por key, dale una fija a los demás temas (fallaba 1 de cada 24 veces «finds text in songs word by word»). Y `Song::query()->limit(N)` sin `orderBy('id')` no tiene orden fijo en PostgreSQL tras un `UPDATE`: ordena siempre (fallaba «brings the history up to date…» de Generar).
 
 ## Pendiente

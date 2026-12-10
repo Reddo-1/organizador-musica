@@ -58,6 +58,12 @@ class Classify extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /**
+     * Whether the player should start by itself: only right after moving to another song. Not public,
+     * so Livewire forgets it before the next request.
+     */
+    protected bool $startsPlaying = false;
+
     public function mount(): void
     {
         if (! array_key_exists($this->queueView, ClassificationQueue::VIEWS)) {
@@ -153,18 +159,18 @@ class Classify extends Page
     public function selectSong(int $id): void
     {
         if (in_array($id, $this->queue, true)) {
-            $this->show($id);
+            $this->show($id, autoplay: true);
         }
     }
 
     public function previous(): void
     {
-        $this->show(ClassificationQueue::before($this->queue, $this->songId) ?? $this->songId);
+        $this->show(ClassificationQueue::before($this->queue, $this->songId) ?? $this->songId, autoplay: true);
     }
 
     public function next(): void
     {
-        $this->show(ClassificationQueue::after($this->queue, $this->songId) ?? $this->songId);
+        $this->show(ClassificationQueue::after($this->queue, $this->songId) ?? $this->songId, autoplay: true);
     }
 
     /** Called from the 1-5 keys. */
@@ -200,7 +206,12 @@ class Classify extends Page
             }
         }
 
-        $this->show($next);
+        $this->show($next, autoplay: true);
+    }
+
+    public function startsPlaying(): bool
+    {
+        return $this->startsPlaying;
     }
 
     public function currentSong(): ?Song
@@ -245,9 +256,10 @@ class Classify extends Page
         $this->show($keep ? $this->songId : ($this->queue[0] ?? null));
     }
 
-    private function show(?int $songId): void
+    private function show(?int $songId, bool $autoplay = false): void
     {
         $this->songId = $songId;
+        $this->startsPlaying = $autoplay;
 
         // The form and the page are built around the current song; rebuild them for the new one.
         unset($this->cachedSchemas['form'], $this->cachedSchemas['content']);
