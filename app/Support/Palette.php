@@ -2,11 +2,13 @@
 
 namespace App\Support;
 
+use App\Enums\RekordboxColor;
 use Filament\Support\Colors\Color;
 
 /**
  * The colours that carry data. SPEC §6: energy 1→5 is blue, green, yellow, orange, red everywhere
  * (tables, the song form and the energy curve); each set role and each tag category has its own colour.
+ * The track colours that come from rekordbox are shown as rekordbox names them.
  */
 final class Palette
 {
@@ -35,6 +37,11 @@ final class Palette
             : self::TAG_CATEGORIES[$index % count(self::TAG_CATEGORIES)];
     }
 
+    public static function rekordbox(RekordboxColor $color): string
+    {
+        return $color === RekordboxColor::Aqua ? 'cyan' : $color->value;
+    }
+
     /**
      * Filament only renders badge colours it knows about, so every colour above is registered by name.
      *
@@ -57,6 +64,7 @@ final class Palette
             'lime' => Color::Lime,
             'sky' => Color::Sky,
             'pink' => Color::Pink,
+            'purple' => Color::Purple,
         ];
     }
 }

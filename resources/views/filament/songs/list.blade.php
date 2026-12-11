@@ -1,6 +1,7 @@
 @php
     /** @var \Illuminate\Support\Collection<int, \App\Models\Song> $songs */
     use App\Filament\Resources\Songs\Tables\SongsTable;
+    use App\Support\ColorDot;
     use App\Support\Duration;
     use App\Support\Palette;
 @endphp
@@ -10,7 +11,7 @@
     @foreach ($songs as $song)
         <li class="app-songlist-item" wire:key="song-{{ $song->id }}">
             <span class="app-songlist-text">
-                <span class="app-songlist-title"><span class="app-songlist-name">{{ $song->title }}</span><span class="app-format">{{ strtoupper($song->extension()) }}</span></span>
+                <span class="app-songlist-title">{{ ColorDot::render($song->color) }}<span class="app-songlist-name">{{ $song->title }}</span><span class="app-format">{{ strtoupper($song->extension()) }}</span></span>
                 <span class="app-songlist-artist">{{ $song->artist ?? '—' }}</span>
             </span>
             <span class="app-songlist-meta">

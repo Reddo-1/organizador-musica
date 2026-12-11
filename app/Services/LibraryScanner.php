@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Data\ScanResult;
+use App\Enums\ValueSource;
 use App\Exceptions\MusicFolderNotFound;
 use App\Models\Genre;
 use App\Models\Song;
@@ -145,6 +146,8 @@ final class LibraryScanner
                     'discovered_year' => $track->discoveredYear,
                     'bpm' => $track->bpm,
                     'musical_key' => $track->musicalKey,
+                    'bpm_source' => $track->bpm === null ? null : ValueSource::Tags,
+                    'key_source' => $track->musicalKey === null ? null : ValueSource::Tags,
                     'duration' => $track->duration,
                 ]);
 

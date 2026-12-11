@@ -136,3 +136,56 @@ it('shows the player with the shortcuts, and the autoplay switch only here', fun
         ->assertSee('16 compases (22 s)')
         ->assertDontSee('role="switch"', escape: false);
 });
+
+it('shows what came from rekordbox on the card and in the queue', function () {
+    $song = $this->songs[0];
+    $song->update([
+        'path' => putTrack(temporaryFolder(), 'a.mp3'), 'color' => 'pink', 'label' => 'Sello Inventado',
+        'rekordbox_added_on' => '2021-03-14', 'rekordbox_comment' => 'Para abrir', 'bpm' => 174, 'bpm_source' => 'rekordbox',
+    ]);
+    $song->cues()->create(['hot_cue' => 0, 'type' => 'cue', 'start' => 45]);
+
+    Livewire::test(Classify::class)
+        ->assertSeeHtml('aria-label="Color rosa"')
+        ->assertSee('Sello Inventado · En rekordbox desde 14 mar. 2021')
+        ->assertSee('Comentario de rekordbox')
+        ->assertSee('Para abrir')
+        ->assertSee('rekordbox')
+        ->assertSee('Mayús')
+        ->assertSeeHtml('app-wavebox has-cues');
+
+    Livewire::test(Classify::class)
+        ->call('next')
+        ->assertDontSee('Comentario de rekordbox')
+        ->assertDontSee('En rekordbox desde')
+        ->assertDontSee('Mayús');
+});
+
+it('says that a figure corrected on the card was corrected by hand', function () {
+    $this->songs[0]->update(['bpm' => 174, 'bpm_source' => 'tags', 'musical_key' => '8A', 'key_source' => 'rekordbox']);
+
+    Livewire::test(Classify::class)
+        ->assertSee('etiquetas')
+        ->assertDontSee('a mano')
+        ->fillForm(['bpm' => 172])
+        ->call('save')
+        ->assertSee('a mano')
+        ->assertDontSee('etiquetas');
+
+    expect($this->songs[0]->fresh()->bpm_source->value)->toBe('manual')
+        ->and($this->songs[0]->fresh()->key_source->value)->toBe('rekordbox');
+});
+
+it('keeps what an import brought while the card was open', function () {
+    $song = $this->songs[0];
+    $song->update(['bpm' => 172, 'bpm_source' => 'tags']);
+    $page = Livewire::test(Classify::class);
+
+    Song::query()->whereKey($song->id)->update(['bpm' => 174, 'bpm_source' => 'rekordbox']);
+
+    $page->fillForm(['energy' => 4])
+        ->call('save')
+        ->assertSchemaStateSet(['bpm' => 174.0]);
+
+    expect($song->fresh()->bpm)->toBe(174.0)->and($song->fresh()->bpm_source->value)->toBe('rekordbox');
+});

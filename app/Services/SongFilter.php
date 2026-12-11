@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\RekordboxColor;
 use App\Enums\SetRole;
 use App\Models\Song;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  *
  *   genres          list of genre ids (any of them)
  *   roles           list of set roles (any of them)
+ *   colors          list of rekordbox colours (any of them); 'none' is "without colour"
  *   tags            [category => [include => ids, mode => any|all, exclude => ids]]
  *   energy, song_year, discovered_year, bpm   [min, max]
  *   include_missing bool
@@ -27,6 +29,8 @@ final class SongFilter
 
     public const ALL = 'all';
 
+    public const NO_COLOR = 'none';
+
     /** @param  array<string, mixed>  $filters */
     public function apply(array $filters, ?Builder $query = null): Builder
     {
@@ -39,6 +43,16 @@ final class SongFilter
 
         if ($filters['roles'] !== []) {
             $query->whereIn('set_role', $filters['roles']);
+        }
+
+        if ($filters['colors'] !== []) {
+            $query->where(function (Builder $query) use ($filters): void {
+                $query->whereIn('color', array_diff($filters['colors'], [self::NO_COLOR]));
+
+                if (in_array(self::NO_COLOR, $filters['colors'], true)) {
+                    $query->orWhereNull('color');
+                }
+            });
         }
 
         foreach ($filters['tags'] as $category => $rule) {
@@ -105,7 +119,7 @@ final class SongFilter
      * Filters with every key present and of the right type, whatever was stored.
      *
      * @param  array<string, mixed>  $filters
-     * @return array{genres: list<int>, roles: list<string>, tags: array<string, array{include: list<int>, mode: string, exclude: list<int>}>, energy: ?array, song_year: ?array, discovered_year: ?array, bpm: ?array, include_missing: bool}
+     * @return array{genres: list<int>, roles: list<string>, colors: list<string>, tags: array<string, array{include: list<int>, mode: string, exclude: list<int>}>, energy: ?array, song_year: ?array, discovered_year: ?array, bpm: ?array, include_missing: bool}
      */
     public static function normalize(array $filters): array
     {
@@ -115,6 +129,7 @@ final class SongFilter
         $normalized = [
             'genres' => $ids($filters['genres'] ?? []),
             'roles' => array_values(array_intersect((array) ($filters['roles'] ?? []), $roles)),
+            'colors' => array_values(array_intersect((array) ($filters['colors'] ?? []), [self::NO_COLOR, ...array_column(RekordboxColor::cases(), 'value')])),
             'tags' => [],
             'include_missing' => (bool) ($filters['include_missing'] ?? false),
         ];

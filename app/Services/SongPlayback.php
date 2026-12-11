@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Cue;
 use App\Models\Song;
+use App\Support\Duration;
 
 /**
  * What the player needs to know about a song: where its audio, waveform and cover come from, and
@@ -24,7 +26,7 @@ final class SongPlayback
     }
 
     /**
-     * @return array{id: int, label: string, status: string, src: string, retry: ?string, peaks: ?string, cover: ?string, duration: ?float, skip: float}
+     * @return array{id: int, label: string, status: string, src: string, retry: ?string, peaks: ?string, cover: ?string, duration: ?float, skip: float, cues: list<array{at: float, end: ?float, hot: ?string, label: string, color: ?string}>}
      */
     public function for(Song $song): array
     {
@@ -43,6 +45,19 @@ final class SongPlayback
             'cover' => $version === null ? null : route('songs.cover', [$song, 'v' => $version]),
             'duration' => $song->duration,
             'skip' => self::skipSeconds($song->bpm),
+            'cues' => $song->cues->map(fn (Cue $cue): array => [
+                'at' => $cue->start,
+                'end' => $cue->end,
+                'hot' => $cue->letter(),
+                // "Cue A · Drop · 0:45"
+                'label' => implode(' · ', array_filter([
+                    ($cue->type === 'loop' ? 'Loop' : 'Cue').($cue->letter() === null ? '' : " {$cue->letter()}"),
+                    $cue->name,
+                    // Cut, not rounded: the same figure the player shows when it gets there.
+                    Duration::clock(floor($cue->start)),
+                ])),
+                'color' => $cue->color,
+            ])->all(),
         ];
     }
 }

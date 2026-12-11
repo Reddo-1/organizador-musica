@@ -26,6 +26,19 @@ it('lists only the visible subfolders, in natural order ignoring case', function
         ->and($browser->children($this->root.'/no-existe'))->toBe([]);
 });
 
+it('lists the files of an extension, whatever its case', function () {
+    foreach (['colección 10.XML', 'colección 2.xml', '.oculto.xml', 'notas.txt'] as $name) {
+        File::put($this->root.'/Música/'.$name, '');
+    }
+
+    File::ensureDirectoryExists($this->root.'/Música/carpeta.xml');
+    $files = app(FolderBrowser::class)->files($this->root.'/Música', ['xml']);
+
+    expect(array_column($files, 'name'))->toBe(['colección 2.xml', 'colección 10.XML'])
+        ->and($files[0]['path'])->toBe($this->root.'/Música/colección 2.xml')
+        ->and(app(FolderBrowser::class)->files($this->root.'/no-existe', ['xml']))->toBe([]);
+});
+
 it('goes up to the drive and stops there', function () {
     $browser = app(FolderBrowser::class);
 
@@ -64,4 +77,25 @@ it('fills the field the picker was opened for, and only the fields the page allo
     Livewire::test(Settings::class)
         ->call('folderPicked', 'data.playlists_folder', 'E:\Playlists')
         ->assertSet('data.playlists_folder', 'E:\Playlists');
+});
+
+it('also lists the files of an extension to choose one, and only one it lists', function () {
+    $file = $this->root.'/Música/DNB/colección.xml';
+    File::put($file, '');
+
+    Livewire::test(FolderPicker::class, ['target' => 'data.rekordbox_xml', 'start' => $file, 'extensions' => ['xml']])
+        ->assertSet('path', $this->root.'/Música/DNB')
+        ->assertSee('colección.xml')
+        ->assertDontSee('tema.mp3')
+        ->assertDontSee('Elegir esta carpeta')
+        ->call('choose')
+        ->assertNotDispatched('folder-picked')
+        ->call('pick', $this->root.'/Música/DNB/tema.mp3')
+        ->assertNotDispatched('folder-picked')
+        ->call('pick', $file)
+        ->assertDispatched('folder-picked', target: 'data.rekordbox_xml', path: $file);
+
+    Livewire::test(Settings::class)
+        ->call('folderPicked', 'data.rekordbox_xml', $file)
+        ->assertSet('data.rekordbox_xml', $file);
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Models\Genre;
 use App\Models\Song;
 use App\Models\Tag;
@@ -52,6 +53,31 @@ it('clears energy and role with the "–" option', function () {
         ->and($song->fresh()->set_role)->toBeNull();
 });
 
+it('marks a BPM or key as corrected by hand only when it changes', function () {
+    $song = Song::factory()->create(['bpm' => 174, 'musical_key' => '8A', 'bpm_source' => 'rekordbox', 'key_source' => 'tags']);
+
+    // The form hands the same values back, the BPM as a float and the key with spaces.
+    $this->editor->save($song, ['bpm' => 174.0, 'musical_key' => ' 8A ', 'notes' => 'x']);
+
+    expect($song->fresh()->bpm_source)->toBe(ValueSource::Rekordbox)
+        ->and($song->fresh()->key_source)->toBe(ValueSource::Tags);
+
+    $this->editor->save($song, ['bpm' => '87.004', 'musical_key' => '9A']);
+
+    expect($song->fresh()->bpm)->toBe(87.0)
+        ->and($song->fresh()->bpm_source)->toBe(ValueSource::Manual)
+        ->and($song->fresh()->key_source)->toBe(ValueSource::Manual);
+});
+
+it('frees the field again when the BPM or key is emptied', function () {
+    $song = Song::factory()->create(['bpm_source' => 'manual', 'key_source' => 'manual']);
+
+    $this->editor->save($song, ['bpm' => null, 'musical_key' => '']);
+
+    expect($song->fresh()->only(['bpm', 'musical_key', 'bpm_source', 'key_source']))
+        ->toBe(['bpm' => null, 'musical_key' => null, 'bpm_source' => null, 'key_source' => null]);
+});
+
 it('refuses an energy out of 1-5', function () {
     $this->editor->setEnergy(Song::factory()->create()->id, 7);
 })->throws(InvalidArgumentException::class);
@@ -89,4 +115,28 @@ it('takes songs out of the app without touching their files', function () {
     $this->editor->remove([$song->id]);
 
     expect(Song::count())->toBe(0)->and(file_exists($path))->toBeTrue();
+});
+
+it('does not undo an import that happened with the card already open', function () {
+    $song = Song::factory()->create(['bpm' => 172, 'bpm_source' => 'tags', 'musical_key' => '8A', 'key_source' => 'tags', 'discovered_year' => null]);
+    $shown = $this->editor->formData($song);
+
+    // rekordbox is imported while the card is on screen.
+    Song::query()->whereKey($song->id)->update([
+        'bpm' => 174, 'bpm_source' => 'rekordbox', 'musical_key' => '6A', 'key_source' => 'rekordbox', 'discovered_year' => 2021,
+    ]);
+
+    // Only the energy was typed; the rest goes back as the card showed it, as the form sends it.
+    $saved = $this->editor->save($song->refresh(), [...$shown, 'bpm' => '172', 'energy' => 4], $shown);
+
+    expect($saved->energy)->toBe(4)
+        ->and($saved->bpm)->toBe(174.0)
+        ->and($saved->bpm_source)->toBe(ValueSource::Rekordbox)
+        ->and($saved->musical_key)->toBe('6A')
+        ->and($saved->discovered_year)->toBe(2021);
+
+    // What is typed over the old figure is still a correction by hand.
+    $saved = $this->editor->save($saved, [...$shown, 'bpm' => 173], $shown);
+
+    expect($saved->bpm)->toBe(173.0)->and($saved->bpm_source)->toBe(ValueSource::Manual);
 });

@@ -16,6 +16,8 @@ Le dices dónde está tu música, escuchas cada tema y le pones una energía del
 4. **Generar playlist.** Elige los filtros y verás al instante los temas que cumplen, por artista y título. Pulsa *Guardar .m3u8* (o *Descargar .m3u8*) para llevarte todos. Si guardas los filtros como *preset*, *Exportar todas* escribe un `.m3u8` por cada uno en tu carpeta de playlists, sustituyendo los anteriores y sin borrar nada más.
 5. **En rekordbox**, arrastra el archivo `.m3u8` a *Playlists* (o *Archivo → Importar → Importar playlist*).
 
+**¿Quieres ver aquí lo que ya tienes en rekordbox?** En rekordbox, *Archivo → Exportar colección en formato xml*; en la app, **Ajustes → rekordbox**, elige ese archivo y pulsa *Importar ahora*. Trae BPM, key, cues, sello, comentario, color y fecha de alta, sin tocar lo que hayas corregido a mano.
+
 ![Clasificar un tema](docs/screenshots/clasificar.png)
 
 ![La biblioteca](docs/screenshots/biblioteca.png)
@@ -86,6 +88,7 @@ Laravel 13, Filament 5 y PostgreSQL 18 en Docker (`compose.yaml`), sin usuarios 
 | `php artisan test` | Pasa los tests, sobre PostgreSQL |
 | `npm run build` | Recompila el tema tras tocar CSS o vistas |
 | `php artisan music:scan` | Escanea la carpeta de música, como el botón *Escanear* |
+| `php artisan music:import-rekordbox {coleccion.xml}` | Trae los datos de rekordbox, como el botón *Importar ahora* |
 | `php artisan music:relocate-folder {antes} {ahora}` | Cambia la carpeta de todos los temas |
 | `php artisan music:restore {copia.sql}` | Sustituye la base de datos por una copia de seguridad |
 

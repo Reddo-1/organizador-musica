@@ -1,6 +1,7 @@
 @php
     /** @var \Illuminate\Support\Collection<int, \App\Models\Song> $songs */
     /** @var list<int> $remaining Songs of the queue that still belong to the view; the rest are done. */
+    use App\Support\ColorDot;
     use App\Support\Palette;
 
     $pending = count($remaining);
@@ -53,7 +54,7 @@
                     >
                         <span class="app-queue-index app-num">{{ $index + 1 }}</span>
                         <span class="app-queue-text">
-                            <span class="app-queue-title">{{ $song->title }}</span>
+                            <span class="app-queue-title">{{ ColorDot::render($song->color) }}{{ $song->title }}</span>
                             <span class="app-queue-artist">{{ $song->artist ?? '—' }}</span>
                         </span>
                         @if ($song->energy)

@@ -99,3 +99,15 @@ it('cleans up whatever was stored', function () {
         ->and($normalized['tags']['subgenre'])->toBe(['include' => [], 'mode' => 'any', 'exclude' => []])
         ->and($normalized['include_missing'])->toBeFalse();
 });
+
+it('filters by the colours of rekordbox, and by having none', function () {
+    $this->both->update(['color' => 'red']);
+    $this->neuroOnly->update(['color' => 'blue']);
+
+    expect(titles(['colors' => ['red']]))->toBe(['Neuro y Deep'])
+        ->and(titles(['colors' => ['red', 'blue']]))->toBe(['Neuro y Deep', 'Solo neuro'])
+        ->and(titles(['colors' => ['none']]))->toBe(['Sin datos', 'Solo deep'])
+        ->and(titles(['colors' => ['blue', 'none']]))->toBe(['Sin datos', 'Solo deep', 'Solo neuro'])
+        // Anything that is not a colour is ignored, as a preset saved by another version could bring.
+        ->and(titles(['colors' => ['beige']]))->toHaveCount(4);
+});

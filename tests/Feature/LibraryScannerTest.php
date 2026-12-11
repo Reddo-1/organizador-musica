@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Exceptions\MusicFolderNotFound;
 use App\Models\Genre;
 use App\Models\Song;
@@ -30,6 +31,8 @@ it('adds new files with what their tags say', function () {
         ->and($song->song_year)->toBe(2019)
         ->and($song->bpm)->toBe(174.0)
         ->and($song->musical_key)->toBe('8A')
+        ->and($song->bpm_source)->toBe(ValueSource::Tags)
+        ->and($song->key_source)->toBe(ValueSource::Tags)
         ->and($song->genre->name)->toBe('Drum and Bass')
         ->and($song->path)->toBe(LocalPath::toStored($this->folder.DIRECTORY_SEPARATOR.'Kanine - Sombra.mp3'))
         ->and($song->path_key)->toBe(LocalPath::key($song->path));

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Models\Genre;
 use App\Models\Song;
 use App\Models\Tag;
@@ -52,6 +53,10 @@ it('imports songs, genres, tags and settings from the Python version', function 
         ->and($sundown->set_role)->toBe(SetRole::Weight)
         ->and($sundown->bpm)->toBe(174.0)
         ->and($sundown->musical_key)->toBe('8A')
+        // The Python version's values count as the tags': rekordbox replaces them.
+        ->and($sundown->bpm_source)->toBe(ValueSource::Tags)
+        ->and($sundown->key_source)->toBe(ValueSource::Tags)
+        ->and($untitled->bpm_source)->toBeNull()
         ->and($sundown->duration)->toBe(312.4)
         ->and($sundown->notes)->toBe('Para el pico')
         ->and($sundown->tags->pluck('name')->sort()->values()->all())->toBe(['Neurofunk', 'Rolling'])
@@ -77,6 +82,21 @@ it('can run again without duplicating anything', function () {
     expect(Song::count())->toBe(3)
         ->and(Tag::count())->toBe(4)
         ->and(Song::query()->where('title', 'Sundown')->sole()->energy)->toBe(5);
+});
+
+it('leaves what rekordbox or a correction by hand put when it runs again', function () {
+    $file = legacyDatabase();
+    $this->artisan('music:import-legacy', ['path' => $file])->assertSuccessful();
+
+    $song = Song::query()->where('title', 'Sundown')->sole();
+    $song->update(['bpm' => 87, 'bpm_source' => 'manual', 'musical_key' => '6A', 'key_source' => 'rekordbox']);
+
+    $this->artisan('music:import-legacy', ['path' => $file])->assertSuccessful();
+
+    expect($song->fresh()->bpm)->toBe(87.0)
+        ->and($song->fresh()->bpm_source)->toBe(ValueSource::Manual)
+        ->and($song->fresh()->musical_key)->toBe('6A')
+        ->and($song->fresh()->key_source)->toBe(ValueSource::Rekordbox);
 });
 
 it('matches songs already in the library by path, ignoring case', function () {

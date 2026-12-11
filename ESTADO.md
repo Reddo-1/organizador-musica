@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-12-06. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
+Traspaso para la próxima sesión de Claude Code, escrito el 2026-10-19 y puesto al día el 2026-12-11. CLAUDE.md tiene las reglas y el entorno; aquí va lo que se ha hecho, lo que falta y cómo usar Playwright MCP.
 
 ## Primero: abre la sesión en la carpeta del proyecto
 
@@ -12,7 +12,7 @@ El proyecto está en `/home/ricardo/desarrollo/proyectos_varios/organizador-musi
 
 ## Qué está hecho
 
-Las fases previa y 0–11 de SPEC.md están terminadas, cada una con su commit; las 12–15 están en «Plan en curso». `php artisan test` da 293 tests y 1085 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
+Las fases previa y 0–12 de SPEC.md están terminadas, cada una con su commit; las 13–15 están en «Plan en curso». `php artisan test` da 354 tests y 1294 aserciones en verde, sobre PostgreSQL (con Docker abierto). Desde Laravel 13.45, `PendingCommand` no cuenta como aserciones las expectativas `expectsOutput…` de los tests de comandos, aunque las sigue comprobando.
 
 | Fase | Commit | Contenido |
 |---|---|---|
@@ -31,10 +31,12 @@ Las fases previa y 0–11 de SPEC.md están terminadas, cada una con su commit; 
 | 9 | ver `git log` | Organizar, no montar sets (2026-12-06): Biblioteca de inicio, Generar simplificado y «Exportar todas» |
 | 10 | ver `git log` | Pulido visual (2026-12-06): 23 cambios aprobados antes de tocar nada, sin TailAdmin ni lógica nueva |
 | 11 | ver `git log` | Reproductor (2026-12-10): wavesurfer.js, carátula, volumen bajo, autoplay y Espacio/←/→ |
+| 12 | ver `git log` | Datos de rekordbox (2026-12-11): importar el XML, origen de BPM y key, cues sobre la onda y color |
 
 Sin comprobar, porque en este PC no se puede:
 - Que rekordbox importe el `.m3u8` (Fase 5). El archivo sí está verificado: CRLF, UTF-8, orden y rutas de Windows.
 - El `musica.db` real de la versión Python (Fase 6). La importación está probada con una base de datos que sigue el esquema de SPEC §5.11. Si la real tiene otras columnas, el comando dice cuál falta.
+- Un XML real de rekordbox (Fase 12). Solo se ha probado con XML inventados que siguen su formato; qué mirar está en «Pendiente».
 
 El 2026-12-09 el usuario pidió borrar todas las capturas de `.playwright-mcp/capturas/` y no enseñarle más: las que hagas son para tu revisión y se borran al acabar (ver «Playwright MCP en este proyecto»). Las tres imágenes de `docs/screenshots/` son del README y siguen en git.
 
@@ -49,7 +51,7 @@ Están en SPEC.md §8, con su «Hecho cuando». Salen del documento «Plan — A
 | 9 | Organizar, no montar sets: Biblioteca de inicio, Generar simplificado y «Exportar todas» | Hecha (2026-12-06) |
 | 10 | Pulido visual, sin TailAdmin | Hecha (2026-12-06), a falta de que el usuario la revise entrando en la demo |
 | 11 | Reproductor con wavesurfer.js, volumen bajo y autoplay | Hecha (2026-12-10), a falta de que el usuario la revise entrando en la demo |
-| 12 | Importar el XML de rekordbox | — |
+| 12 | Importar el XML de rekordbox | Hecha (2026-12-11), a falta de probarla con el XML real y de que el usuario la revise entrando en la demo |
 | 13 | Tabla subgénero × percusión | — |
 | 14 | Calidad: transcodes, LUFS, espectrograma y duplicados | — |
 | 15 | Conector de IA y Revisión; la medición se hace en el PC de la música | — |
@@ -108,17 +110,26 @@ El usuario usa el plan Pro, sin clave de API, y quiere gastar poco límite.
   - **Atajos.** No actúan mientras se escribe, con un modal abierto ni con el foco del teclado en el volumen (ahí las flechas mueven el deslizador). Tras usar con el ratón el volumen o el interruptor, sueltan el foco para que Espacio, ← → y 1–5 sigan valiendo. Con el foco del teclado en el interruptor, Espacio lo cambia.
   - **Revisión de código** (nivel medio): arreglados tres fallos y el interruptor; sin tocar, a propósito, que las peticiones de onda de temas ya pasados no se cancelan (decodificar 3 minutos tarda 0,2–0,3 s aquí y cancelar en el navegador no para ffmpeg) y que no se recuerda un fallo de ffmpeg.
   - **Comprobado** en la demo y con break-ui en la de casos límite (sus temas no tienen archivo: allí se ven el aviso de «No se encuentra» y los nombres largos, no la onda). Pendiente: que el usuario lo revise, y el AIFF y la fluidez en el PC con la música.
+- **Datos de rekordbox (Fase 12, 2026-12-11).** Qué hace está en SPEC §5.12. El usuario decidió cuatro cosas: ← y → siguen saltando 16 compases y **Mayús+← / Mayús+→** van de cue en cue; el BPM y la key de la v1 cuentan como de etiquetas (rekordbox los sustituye); el color filtra en Biblioteca y en Generar (y por tanto en los presets y en «Exportar todas»); y el XML real lo comprobará en el otro PC. El resto lo propuse en el plan y lo aprobó. Lo que no es obvio:
+  - **Corregido a mano** es cambiar el BPM o la key en el formulario (Clasificar o la ficha). `SongEditor::save()` recibe además lo que el formulario mostraba (`$shown`), y no escribe BPM, key ni año de descubrimiento si no se han tocado: así una ficha abierta antes de importar no deshace la importación ni la marca como manual.
+  - **Antes de esta fase** no se guardaba el origen: la migración marca como `tags` todo BPM y key que hubiera, así que una corrección a mano anterior se sustituye al importar. En el PC con la música no afecta si se instala de cero.
+  - **Color.** Los nombres y hex de rekordbox están en `App\Enums\RekordboxColor`; el color de Filament de cada uno, en `Palette::rekordbox()`, y el punto lo pinta `App\Support\ColorDot`.
+  - **Cues.** Capa propia (`filament/songs/partials/cues.blade.php`, `.app-cues`), sin el plugin de regiones de wavesurfer. Limitación: si dos hot cues están casi en el mismo punto, la letra de la segunda tapa la primera (con el ratón o el foco encima, sube; Mayús+← → pasa por las dos).
+  - **Pequeños añadidos al plan:** el punto de color también sale en los resultados de Generar y de una playlist, el sello entra en la búsqueda de temas y el texto del buscador es «Tema, sello, key o ruta».
+  - **Comprobado** en la demo y con break-ui en la de casos límite, a 1440 y 390 px, en oscuro y en claro, incluido que una corrección a mano sigue tras reimportar un XML distinto. Las cues sobre la onda, solo en la demo (los temas de casos límite no tienen archivo). Pendiente: que el usuario lo revise.
 - **Diseño.** Estilo «true-black flat» (`.taste-skill/direction.json`): fondo #000, tarjetas #111 y paneles anidados #2a2a2a. El violeta queda para las acciones principales. Los colores de energía, roles y categorías están en `app/Support/Palette.php`.
 
 ## Playwright MCP en este proyecto
 
 Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodejs/node.exe"` con `C:\Program Files\nodejs\node_modules\npm\bin\npx-cli.js @playwright/mcp@latest --output-dir \\wsl.localhost\Ubuntu\home\ricardo\desarrollo\proyectos_varios\organizador-musica\.playwright-mcp`. Para registrarlo de nuevo, desde la carpeta del proyecto: `claude mcp add-json playwright '<json>' --scope local`, con el binario de la extensión de VS Code.
 
+- Si el servidor no conecta (`CONNECT_TIMEOUT`, pasó el 2026-12-11), reintenta con `/mcp`. Si sigue igual, se puede lanzar el mismo servidor desde un script como `pw.mjs`, pero sin `--headless`, para que haya ventana.
 - Abre el Chrome de Windows **con ventana** (sin `--headless`) y con perfil persistente: el usuario lo ve. Si da «browser is already in use», hay otra ventana de Chrome del MCP abierta; ciérrala o llama a `browser_close`.
 - Chrome en Windows llega a los servidores de WSL por `http://localhost:PUERTO`, aunque estén escuchando en 127.0.0.1.
 - **Nunca uses la instancia del usuario** (`php artisan serve` desde su terminal, puertos 8000 u 8001, con la base `organizador`) para nada que escriba. En una fase anterior un clic de prueba en «Escanear» escribió ajustes y un escaneo en su BD. Usa las instancias de demostración. Arráncalas con Bash y `run_in_background`; cada una tiene su propia BD, música y storage:
   - `.playwright-mcp/tools/serve-demo.sh`: http://localhost:8765, con la base `organizador_demo` y 40 temas: los audios de `tests/Fixtures/audio` y 30 copias sin etiquetas con nombres «NN - Artista - Título» repartidas en subcarpetas. Para rehacerla: `.playwright-mcp/tools/demo.sh` (borra y crea la base con `fresh-db.sh`), y después escanea `.playwright-mcp/demo/music` desde la UI o con `DB_DATABASE=organizador_demo LARAVEL_STORAGE_PATH=… php artisan music:scan .playwright-mcp/demo/music`. La BD guarda rutas absolutas: si el proyecto cambia de carpeta, sigue con las viejas. Para conservar su clasificación, ejecuta `music:relocate-folder {vieja} {nueva} --force` con el `DB_DATABASE` y el `LARAVEL_STORAGE_PATH` de la demo, pon la carpeta nueva en Ajustes y escanea; si no importa, rehazla con `demo.sh`.
   - `.playwright-mcp/tools/serve-worst.sh`: http://localhost:8766, con la base `organizador_worst` y 500 temas de casos límite. Para rehacerla: `.playwright-mcp/tools/worst.sh`.
+  - Las dos tienen datos de rekordbox inventados. Los XML son `.playwright-mcp/demo/rekordbox.xml` y `.playwright-mcp/worst-storage/rekordbox.xml`, y se rehacen con `DB_DATABASE=organizador_demo php .playwright-mcp/tools/rekordbox-xml.php demo {salida.xml}` (o `organizador_worst` y `worst`).
   - Las dos bases viven en el mismo contenedor que la de la app (hace falta Docker abierto). `.playwright-mcp/tools/fresh-db.sh nombre` borra y crea una base vacía, y se niega con `organizador` y `organizador_test`.
   - `LARAVEL_STORAGE_PATH` separa el storage de cada instancia. Sin él, las copias diarias y las previews de las demos acaban en el `storage/` del proyecto.
 - **Capturas solo para ti (decidido el 2026-12-09).** Puedes hacer capturas para revisar tú, pero no se las enseñes al usuario ni las guardes por fases: bórralas al acabar. Al terminar una fase con UI, dile en qué URLs entrar para revisarla (él recuerda cómo estaba antes) y deja arrancada la demo que haga falta. No pases `filename` a `browser_take_screenshot`: se resolvería contra una ruta de Windows que no existe. Se guardan solas como `.playwright-mcp/page-<fecha>.png`.
@@ -165,7 +176,11 @@ Configuración en `~/.claude.json`, en el proyecto: `"/mnt/c/Program Files/nodej
 ## Pendiente
 
 1. **En el PC con la música:** si tiene restos de una versión anterior, eliminarlos todos (mira «Restos del proyecto anterior»: los de la app, antes de instalar; el `musica.db` de Python, después de importarlo); instalar Herd, clonar https://github.com/Reddo-1/organizador-musica, `composer setup`, poner `FFMPEG_BINARY` en `.env` con la ruta a su `ffmpeg.exe`, `php artisan music:import-legacy "C:\…\musica.db"`, Escanear y elegir en Ajustes la carpeta de playlists. Luego comprobar que rekordbox importa un `.m3u8`, y los que escribe «Exportar todas». Desde la Fase 8 hace falta además Docker Desktop abierto: `composer setup` arranca PostgreSQL con `docker compose up -d --wait`. Si allí hay otro PostgreSQL en el 5433, cambia `DB_PORT` en `.env` antes. Más adelante, el usuario traerá:
-   - un XML de colección exportado de rekordbox (Fase 12);
    - para la Fase 15: una copia de `musica.db`, el código y el documento de percusión del chat (`claude/patrones-percusion-dnb.md`), una clave de AcoustID, un token de Discogs y Claude Code instalado en ese PC.
-2. **Skills en el otro PC:** `.claude/skills/` no está en el repo (son de terceros, sin su licencia). Reinstálalas con los dos comandos de SPEC §2; `skills-lock.json` fija sus versiones.
-3. **GitHub:** repo público https://github.com/Reddo-1/organizador-musica (`gh` en `~/.local/bin`, con sesión de Reddo-1). Se sube solo `main`. La rama local `backup/antes-de-reescribir` guarda el historial de antes de quitar las líneas `Co-Authored-By` y las skills: no la subas nunca.
+2. **Probar la Fase 12 con el XML real**, en el PC con la música: en rekordbox, *Archivo → Exportar colección en formato xml*; elegirlo en Ajustes → rekordbox e «Importar ahora». El XML es privado y el repo es público: no se copia al repo. Comprobar:
+   - que las rutas de `Location` emparejan con las de los temas (si la música está en otra carpeta, antes «Mover la biblioteca»);
+   - la notación de `Tonality` (que las keys salgan en Camelot);
+   - que los hex de `Colour` den el color que se ve en rekordbox;
+   - que las cues caigan en su sitio, en un MP3 y en un AIFF.
+3. **Skills en el otro PC:** `.claude/skills/` no está en el repo (son de terceros, sin su licencia). Reinstálalas con los dos comandos de SPEC §2; `skills-lock.json` fija sus versiones.
+4. **GitHub:** repo público https://github.com/Reddo-1/organizador-musica (`gh` en `~/.local/bin`, con sesión de Reddo-1). Se sube solo `main`. La rama local `backup/antes-de-reescribir` guarda el historial de antes de quitar las líneas `Co-Authored-By` y las skills: no la subas nunca.

@@ -12,11 +12,21 @@ use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Livewire\Attributes\Locked;
 
 /** The full song card (SPEC §5.6), the same form as Clasificar. */
 class EditSong extends EditRecord
 {
     protected static string $resource = SongResource::class;
+
+    /**
+     * What the card showed of the fields an import can change (see SongEditor::save()).
+     *
+     * @var array<string, mixed>
+     */
+    #[Locked]
+    public array $shown = [];
 
     public function getTitle(): string|Htmlable
     {
@@ -31,13 +41,22 @@ class EditSong extends EditRecord
         /** @var Song $song */
         $song = $this->getRecord();
 
-        return app(SongEditor::class)->formData($song);
+        $state = app(SongEditor::class)->formData($song);
+        $this->shown = Arr::only($state, SongEditor::IMPORTED);
+
+        return $state;
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var Song $record */
-        return app(SongEditor::class)->save($record, $data);
+        return app(SongEditor::class)->save($record, $data, $this->shown);
+    }
+
+    protected function afterSave(): void
+    {
+        // Shows the saved values, which may be newer than the ones the card was opened with.
+        $this->fillForm();
     }
 
     protected function getHeaderActions(): array

@@ -106,3 +106,30 @@ it('moves the library to another folder', function () {
 
     expect($song->fresh()->path)->toBe('E:\DNB\Neuro\Kanine - Sundown.mp3');
 });
+
+it('imports the XML of rekordbox in the field and shows the summary', function () {
+    $song = Song::factory()->create(['path' => 'C:\Music\Zorvak - Uno.mp3', 'bpm' => 170, 'bpm_source' => 'tags']);
+    $file = rekordboxXml([['path' => 'C:\Music\Zorvak - Uno.mp3', 'AverageBpm' => '174.00'], ['path' => 'C:\Music\Meridia - Fuera.mp3']]);
+
+    Livewire::test(SettingsPage::class)
+        ->set('data.rekordbox_xml', $file)
+        ->callAction(TestAction::make('importRekordbox')->schemaComponent('rekordbox-actions', schema: 'form'))
+        ->assertNotified('Datos de rekordbox importados')
+        ->assertSee('Última importación')
+        ->assertSee('Pistas que no están en la biblioteca');
+
+    expect($song->fresh()->bpm)->toBe(174.0)
+        ->and(app(Settings::class)->rekordboxXml())->toBe($file);
+});
+
+it('says why the XML could not be imported, or that nothing matched', function () {
+    $page = Livewire::test(SettingsPage::class);
+    $import = TestAction::make('importRekordbox')->schemaComponent('rekordbox-actions', schema: 'form');
+
+    $page->callAction($import)
+        ->assertNotified('No hay ningún XML de rekordbox elegido. Ponlo en Ajustes.');
+
+    $page->set('data.rekordbox_xml', rekordboxXml([['path' => 'C:\Otra\carpeta.mp3']]))
+        ->callAction($import)
+        ->assertNotified('Ninguna pista del XML coincide con tus temas');
+});

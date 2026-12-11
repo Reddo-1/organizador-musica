@@ -75,6 +75,39 @@ final class FolderBrowser
         return $folders;
     }
 
+    /**
+     * The files of a folder with one of these extensions, in natural order. Only their names are
+     * read.
+     *
+     * @param  list<string>  $extensions
+     * @return list<array{name: string, path: string}>
+     */
+    public function files(string $path, array $extensions): array
+    {
+        $local = LocalPath::toLocal($path);
+        $names = @scandir($local);
+
+        if ($names === false) {
+            return [];
+        }
+
+        $files = [];
+
+        foreach ($names as $name) {
+            if (str_starts_with($name, '.') || str_starts_with($name, '$')
+                || ! in_array(LocalPath::extension($name), $extensions, true)
+                || ! @is_file($local.DIRECTORY_SEPARATOR.$name)) {
+                continue;
+            }
+
+            $files[] = ['name' => LocalPath::nfc($name), 'path' => $this->join($path, LocalPath::nfc($name))];
+        }
+
+        usort($files, fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+
+        return $files;
+    }
+
     /** The folder that holds this one, or null for a drive or "/". */
     public function parent(string $path): ?string
     {

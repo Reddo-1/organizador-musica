@@ -6,6 +6,7 @@ use App\Filament\Concerns\PicksFolders;
 use App\Models\Genre;
 use App\Services\BackupManager;
 use App\Services\LibraryRelocator;
+use App\Services\RekordboxImporter;
 use App\Services\Settings as AppSettings;
 use App\Support\LocalPath;
 use App\Support\Plural;
@@ -47,12 +48,7 @@ class Settings extends Page
 
     public function mount(AppSettings $settings): void
     {
-        $this->form->fill([
-            'music_folder' => $settings->musicFolder(),
-            'default_genre' => $settings->defaultGenre(),
-            'subfolder_as_subgenre' => $settings->subfolderAsSubgenre(),
-            'playlists_folder' => $settings->playlistsFolder(),
-        ]);
+        $this->fillForm($settings);
     }
 
     public function form(Schema $schema): Schema
@@ -90,6 +86,26 @@ class Settings extends Page
                             ->placeholder(config('music.playlists_folder'))
                             ->suffixAction(self::pickFolderAction('data.playlists_folder'))
                             ->helperText('Vacía, se usa la carpeta storage\app\playlists de la app. Se crea si no existe.'),
+                    ]),
+                Section::make('rekordbox')
+                    ->description('BPM, key, cues, sello, color, comentario y fecha de alta de tus temas. Se emparejan por la ruta del archivo y no se da de alta ninguno. El BPM y la key que hayas corregido a mano no se cambian.')
+                    ->aside()
+                    ->schema([
+                        TextInput::make('rekordbox_xml')
+                            ->label('XML de la colección')
+                            ->maxLength(1000)
+                            ->extraInputAttributes(['class' => 'app-mono-input', 'spellcheck' => 'false'])
+                            ->suffixAction(self::pickFileAction('data.rekordbox_xml', 'xml'))
+                            ->helperText('En rekordbox: Archivo › Exportar colección en formato xml. Solo se lee.'),
+                        Actions::make([
+                            Action::make('importRekordbox')
+                                ->label('Importar ahora')
+                                ->color('gray')
+                                ->icon(Heroicon::OutlinedArrowDownTray)
+                                ->action(fn () => $this->importRekordbox(app(AppSettings::class), app(RekordboxImporter::class))),
+                        ])->key('rekordbox-actions'),
+                        View::make('filament.pages.settings.rekordbox')
+                            ->viewData(fn (AppSettings $settings): array => ['import' => $settings->lastRekordboxImport()]),
                     ]),
             ])
             ->statePath('data');
@@ -187,13 +203,9 @@ class Settings extends Page
         $settings->setDefaultGenre($data['default_genre'] ?? '');
         $settings->setSubfolderAsSubgenre((bool) ($data['subfolder_as_subgenre'] ?? false));
         $settings->setPlaylistsFolder($data['playlists_folder'] ?? null);
+        $settings->setRekordboxXml($data['rekordbox_xml'] ?? null);
 
-        $this->form->fill([
-            'music_folder' => $settings->musicFolder(),
-            'default_genre' => $settings->defaultGenre(),
-            'subfolder_as_subgenre' => $settings->subfolderAsSubgenre(),
-            'playlists_folder' => $settings->playlistsFolder(),
-        ]);
+        $this->fillForm($settings);
 
         Notification::make()->title('Ajustes guardados')->success()->send();
 
@@ -207,9 +219,52 @@ class Settings extends Page
         }
     }
 
+    /** «Importar ahora»: remembers the XML in the field and imports it, without saving the rest. */
+    public function importRekordbox(AppSettings $settings, RekordboxImporter $importer): void
+    {
+        $settings->setRekordboxXml($this->data['rekordbox_xml'] ?? null);
+        $this->data['rekordbox_xml'] = $settings->rekordboxXml();
+
+        try {
+            $result = $importer->import();
+        } catch (RuntimeException $exception) {
+            Notification::make()->title($exception->getMessage())->danger()->persistent()->send();
+
+            return;
+        }
+
+        if ($result->matched === 0) {
+            Notification::make()
+                ->title('Ninguna pista del XML coincide con tus temas')
+                ->body('Si la música está en otra carpeta en rekordbox, usa «Mover la biblioteca».')
+                ->warning()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Datos de rekordbox importados')
+            ->body(Plural::of($result->matched, 'tema actualizado', 'temas actualizados').' de '.Plural::of($result->tracks, 'pista', 'pistas').' del XML.')
+            ->success()
+            ->send();
+    }
+
+    private function fillForm(AppSettings $settings): void
+    {
+        $this->form->fill([
+            'music_folder' => $settings->musicFolder(),
+            'default_genre' => $settings->defaultGenre(),
+            'subfolder_as_subgenre' => $settings->subfolderAsSubgenre(),
+            'playlists_folder' => $settings->playlistsFolder(),
+            'rekordbox_xml' => $settings->rekordboxXml(),
+        ]);
+    }
+
     /** @return list<string> */
     protected function pickableFolders(): array
     {
-        return ['data.music_folder', 'data.playlists_folder'];
+        return ['data.music_folder', 'data.playlists_folder', 'data.rekordbox_xml'];
     }
 }

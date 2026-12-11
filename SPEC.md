@@ -150,7 +150,13 @@ songs           id, path, path_key (unique), title, artist,
                 energy (tinyint null, 1–5), set_role (string null, enum SetRole),
                 bpm (decimal 5,2 null), musical_key (string null),
                 duration (decimal null, segundos), notes (text null),
-                missing (bool, default false), timestamps
+                missing (bool, default false),
+                bpm_source, key_source (string null, enum ValueSource: tags | rekordbox | manual),
+                label (string null), color (string null, enum RekordboxColor), rekordbox_comment (text null),
+                rekordbox_added_on (date null), timestamps
+cues            id, song_id (FK → songs, cascade), hot_cue (smallint null: 0–7 = A–H; null = memory cue),
+                type (cue | loop | fade_in | fade_out | load), name (null), start, end (decimal 10,3,
+                en segundos; end solo en los loops), color (#RRGGBB, null)
 tags            id, category (string), name, timestamps    unique(category, name)
 song_tag        song_id, tag_id      PK compuesta, cascade on delete
 playlists       id, name, filters (json null), timestamps
@@ -225,10 +231,13 @@ Expresión regular para la key Camelot en comentarios (sin distinguir mayúscula
 - Formatos que el navegador no reproduce (AIFF):
   - Si `FFMPEG_BINARY` está configurado, se convierten a MP3 de 128 kbps la primera vez y se guarda en caché en `storage/app/previews/{id}-{mtime}.mp3`.
   - Si no, se muestra el aviso "Configura ffmpeg para escucharlo aquí".
+- **Cues de rekordbox** (§5.12), sobre la onda: los hot cues con su letra y su color, los memory cues como marcas y los loops como bandas. Un clic salta a la cue. En el reproductor de Biblioteca solo salen las marcas.
+- **Atajos:** Espacio pausa y reanuda; ← y → saltan 16 compases (10 s sin BPM); **Mayús+←** y **Mayús+→** van a la cue anterior o siguiente.
 
 ### 5.6 Biblioteca
 - Resumen arriba, en una línea: total de temas, con energía y por clasificar (enlace a Clasificar). «No encontrados» solo sale si hay alguno.
-- Tabla con: artista, título, género, etiquetas (badges por categoría), energía, rol, año, descubierta, BPM, key y falta. La ruta, el género, la descubierta y la falta están ocultas por defecto (se activan con el botón de columnas).
+- Tabla con: artista, título, género, etiquetas (badges por categoría), energía, rol, año, descubierta, BPM, key y falta. La ruta, el sello, el género, la descubierta y la falta están ocultas por defecto (se activan con el botón de columnas).
+- El color de rekordbox se ve como un punto antes del título y tiene su filtro. El sello también se busca.
 - Búsqueda, filtros por columna y ordenación. La energía y el rol se editan directamente en la tabla.
 - Acciones en bloque:
   - poner energía, rol o género;
@@ -239,7 +248,7 @@ Expresión regular para la key Camelot en comentarios (sin distinguir mayúscula
 ### 5.7 Generar playlist
 
 **Filtros**
-- Género y rol, con selección múltiple en ambos.
+- Género, rol y color de rekordbox (con «Sin color»), con selección múltiple en los tres.
 - Por cada categoría de etiquetas:
   - **incluir** varias etiquetas, con un modo "Tiene alguna (OR)" o "Tiene todas (AND)";
   - **excluir** varias etiquetas (NOT).
@@ -308,7 +317,28 @@ Abre la base de datos vieja **en solo lectura** mediante una conexión SQLite ex
 | `ajustes`: `carpeta_musica`, `carpeta_playlists`, `genero_defecto`, `subcarpeta_subgenero` | `settings` |
 
 - La importación es idempotente: si un `path_key` ya existe, se actualiza en lugar de duplicarse.
+- El BPM y la key del `musica.db` cuentan como los de las etiquetas, y no pisan los de rekordbox ni los corregidos a mano.
 - Los presets no se importan.
+
+### 5.12 Importar rekordbox — servicios `RekordboxXml` y `RekordboxImporter`
+Lee el XML que rekordbox escribe con *Archivo → Exportar colección en formato xml*. La ruta del XML se elige en Ajustes, con un botón «Importar ahora»; también `php artisan music:import-rekordbox [ruta]`. **Solo lectura:** nunca escribe en el XML ni en los audios.
+
+- **Emparejado** por ruta (`path_key`). No da de alta temas ni empareja por nombre: las pistas sin tema se cuentan y se listan las 10 primeras. Los temas que no están en el XML no se tocan. Después de escanear temas nuevos o de reubicar, se vuelve a importar.
+
+| XML (`COLLECTION/TRACK`) | `songs` | Regla |
+|---|---|---|
+| `AverageBpm` | `bpm` | Entre 50 y 250. Sustituye al de las etiquetas, no al corregido a mano |
+| `Tonality` | `musical_key` | En Camelot («Am» → «8A»); si no se reconoce, tal cual. Misma regla que el BPM |
+| `Label` | `label` | Se copia tal cual |
+| `Comments` | `rekordbox_comment` | Se copia tal cual; va aparte de las notas |
+| `Colour` | `color` | Uno de los 8 colores de pista; un hex desconocido toma el más cercano |
+| `DateAdded` | `rekordbox_added_on` | Se copia tal cual; da `discovered_year` solo si falta |
+| `POSITION_MARK` | tabla `cues` | Sustituyen a las que tuviera el tema |
+
+- **Origen del BPM y la key** (`bpm_source`, `key_source`): `tags` al escanear o importar la v1, `rekordbox` al importar el XML y `manual` al cambiarlos en el formulario. Vaciar el campo a mano lo libera y la siguiente importación lo rellena. La ficha muestra el origen junto al campo.
+- Sin BPM o sin key en el XML (tema sin analizar), se conserva lo que hubiera. El sello, el comentario, el color y la fecha de alta se copian aunque vengan vacíos.
+- Es todo o nada: si el XML falla a medias, no cambia ningún tema.
+- No se importan el rating, las reproducciones, el género, el grid de tempo ni las playlists.
 
 ---
 

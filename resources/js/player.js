@@ -29,6 +29,17 @@ const TYPING = [
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+// Black or white, whichever reads better on the colour of a cue (WCAG relative luminance).
+const inkOn = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((start) => {
+        const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000000' : '#ffffff';
+};
+
 const storedVolume = () => {
     const stored = Number.parseFloat(localStorage.getItem(VOLUME_KEY));
 
@@ -216,11 +227,41 @@ const player = ({ compact = false } = {}) => {
         // ← and →: the card keeps its figure up to date, as the BPM can be edited under it.
         jump(direction) {
             const seconds = Number(this.$root.dataset.skip) || this.song?.skip || 10;
+
+            this.seek(audio.currentTime + direction * seconds);
+        },
+
+        seek(position) {
             const end = this.length || audio.duration || 0;
-            const target = clamp(audio.currentTime + direction * seconds, 0, end > 0 ? end : Infinity);
+            const target = clamp(position, 0, end > 0 ? end : Infinity);
 
             wave ? wave.setTime(target) : (audio.currentTime = target);
             this.time = target;
+        },
+
+        // Shift+← and Shift+→: the cue after, or before, where it is. Going back leaves half a second
+        // of margin, so a second press right after landing on a cue reaches the one before it.
+        jumpToCue(direction) {
+            const now = audio.currentTime;
+            const starts = this.song.cues.map((cue) => cue.at);
+            const target =
+                direction > 0 ? starts.find((at) => at > now + 0.05) : starts.filter((at) => at < now - 0.5).pop();
+
+            if (target !== undefined) {
+                this.seek(target);
+            }
+        },
+
+        // Where a cue goes, as shares of the song's length, and its colour from rekordbox.
+        cueStyle(cue) {
+            const share = (seconds) => clamp((seconds / this.length) * 100, 0, 100);
+            const at = share(cue.at);
+
+            return [
+                `--at: ${at}%`,
+                cue.end ? `--span: ${share(cue.end) - at}%` : '',
+                cue.color ? `--cue: ${cue.color}; --cue-ink: ${inkOn(cue.color)}` : '',
+            ].join('; ');
         },
 
         listens(event) {
@@ -233,7 +274,8 @@ const player = ({ compact = false } = {}) => {
             );
         },
 
-        // Space plays and pauses; ← → jump. They act wherever the focus is, except while typing.
+        // Space plays and pauses; ← → jump, with Shift from cue to cue. They act wherever the focus
+        // is, except while typing.
         key(event) {
             const space = event.code === 'Space';
 
@@ -249,13 +291,25 @@ const player = ({ compact = false } = {}) => {
                 return;
             }
 
+            const toCue = !space && event.shiftKey;
+
+            if (toCue && !this.song.cues?.length) {
+                return;
+            }
+
             event.preventDefault();
 
-            if (!space) {
-                this.jump(event.code === 'ArrowRight' ? 1 : -1);
-            } else if (!event.repeat) {
-                this.toggle();
+            if (space) {
+                if (!event.repeat) {
+                    this.toggle();
+                }
+
+                return;
             }
+
+            const direction = event.code === 'ArrowRight' ? 1 : -1;
+
+            toCue ? this.jumpToCue(direction) : this.jump(direction);
         },
 
         // A focused button is "clicked" when Space is released: keep that from happening too.

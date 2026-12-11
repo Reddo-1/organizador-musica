@@ -3,6 +3,7 @@
     use App\Filament\Pages\Classify;
     use App\Services\AudioPreview;
     use App\Services\SongPlayback;
+    use App\Support\ColorDot;
     use App\Support\Palette;
     use App\Support\PathHtml;
 
@@ -41,7 +42,7 @@
 
         <div class="app-player-head">
             <div class="app-player-names">
-                <p class="app-player-title">{{ $song->title ?: '—' }}</p>
+                <p class="app-player-title">{{ ColorDot::render($song->color) }}{{ $song->title ?: '—' }}</p>
                 <p class="app-player-artist">
                     <span>{{ $song->artist ?: '—' }}</span>
                     <span class="app-format">{{ strtoupper($song->extension()) }}</span>
@@ -62,7 +63,11 @@
         @else
             {{-- wire:ignore keeps the audio playing while the form re-renders. --}}
             <div class="app-player-body" wire:ignore>
-                <div class="app-wave" x-ref="wave"></div>
+                <div @class(['app-wavebox', 'has-cues' => $player['cues'] !== []])>
+                    <div class="app-wave" x-ref="wave"></div>
+
+                    @include('filament.songs.partials.cues', ['chips' => true])
+                </div>
 
                 <audio x-ref="audio"></audio>
 
@@ -98,7 +103,14 @@
                 <p class="app-player-keys">
                     <span><kbd>Espacio</kbd> pausa</span>
                     <span><kbd>←</kbd> <kbd>→</kbd> {{ $song->bpm > 0 ? SongPlayback::BARS.' compases ('.round($player['skip']).' s)' : round($player['skip']).' s' }}</span>
+                    @if ($player['cues'] !== [])
+                        <span><kbd>Mayús</kbd> + <kbd>←</kbd> <kbd>→</kbd> cues</span>
+                    @endif
                 </p>
+            @endif
+
+            @if ($song->label || $song->rekordbox_added_on)
+                <p class="app-player-source">{{ implode(' · ', array_filter([$song->label, $song->rekordbox_added_on ? 'En rekordbox desde '.$song->rekordbox_added_on->translatedFormat('j M Y') : null])) }}</p>
             @endif
 
             <div class="app-player-meta">

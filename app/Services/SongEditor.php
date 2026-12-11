@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Models\Song;
 use App\Models\Tag;
 use App\Support\NameKey;
@@ -22,6 +23,9 @@ final class SongEditor
         'bpm', 'musical_key', 'notes',
     ];
 
+    /** The fields an import of rekordbox can change while a form is open. */
+    public const IMPORTED = ['bpm', 'musical_key', 'discovered_year'];
+
     /**
      * The form state of a song: its fields, and per tag category the names of its tags.
      *
@@ -40,27 +44,34 @@ final class SongEditor
         return $data;
     }
 
-    /** @param  array<string, mixed>  $data  Form state, as formData() gives it. */
-    public function save(Song $song, array $data): Song
+    /**
+     * @param  array<string, mixed>  $data  Form state, as formData() gives it.
+     * @param  array<string, mixed>  $shown  The state the form was filled with. What rekordbox may have
+     *                                       changed since and was not touched in the form is not written, so a card opened before an
+     *                                       import neither undoes it nor counts as a correction by hand.
+     */
+    public function save(Song $song, array $data, array $shown = []): Song
     {
-        return DB::transaction(function () use ($song, $data): Song {
-            $fields = Arr::only($data, self::FIELDS);
+        return DB::transaction(function () use ($song, $data, $shown): Song {
+            $fields = self::normalized(Arr::only($data, self::FIELDS));
 
-            if (array_key_exists('energy', $fields)) {
-                $fields['energy'] = self::energy($fields['energy']);
-            }
-
-            if (array_key_exists('set_role', $fields)) {
-                $fields['set_role'] = self::role($fields['set_role']);
-            }
-
-            foreach (['artist', 'musical_key', 'notes'] as $text) {
-                if (array_key_exists($text, $fields)) {
-                    $fields[$text] = filled($fields[$text]) ? trim((string) $fields[$text]) : null;
+            foreach (self::normalized(Arr::only($shown, self::IMPORTED)) as $field => $value) {
+                if (array_key_exists($field, $fields) && $fields[$field] === $value) {
+                    unset($fields[$field]);
                 }
             }
 
-            $song->fill($fields)->save();
+            $song->fill($fields);
+
+            // A BPM or key changed here is a correction by hand, which rekordbox does not replace.
+            // Emptied, the field is free again for the next import.
+            foreach (['bpm' => 'bpm_source', 'musical_key' => 'key_source'] as $field => $source) {
+                if ($song->isDirty($field)) {
+                    $song->{$source} = $song->{$field} === null ? null : ValueSource::Manual;
+                }
+            }
+
+            $song->save();
 
             if (isset($data['tags']) && is_array($data['tags'])) {
                 $this->syncTags($song, $data['tags']);
@@ -162,6 +173,37 @@ final class SongEditor
         array_push($ids, ...$song->tags()->whereNotIn('category', $categories)->pluck('tags.id'));
 
         $song->tags()->sync(array_values(array_unique($ids)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields  Some of FIELDS, as a form gives them.
+     * @return array<string, mixed> The same, as they are saved.
+     */
+    private static function normalized(array $fields): array
+    {
+        if (array_key_exists('energy', $fields)) {
+            $fields['energy'] = self::energy($fields['energy']);
+        }
+
+        if (array_key_exists('set_role', $fields)) {
+            $fields['set_role'] = self::role($fields['set_role']);
+        }
+
+        foreach (['artist', 'musical_key', 'notes'] as $text) {
+            if (array_key_exists($text, $fields)) {
+                $fields[$text] = filled($fields[$text]) ? trim((string) $fields[$text]) : null;
+            }
+        }
+
+        if (array_key_exists('bpm', $fields)) {
+            $fields['bpm'] = is_numeric($fields['bpm']) ? round((float) $fields['bpm'], 2) : null;
+        }
+
+        if (array_key_exists('discovered_year', $fields)) {
+            $fields['discovered_year'] = is_numeric($fields['discovered_year']) ? (int) $fields['discovered_year'] : null;
+        }
+
+        return $fields;
     }
 
     private static function energy(int|string|null $energy): ?int

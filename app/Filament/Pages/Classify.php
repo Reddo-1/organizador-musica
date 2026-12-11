@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -57,6 +58,15 @@ class Classify extends Page
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    /**
+     * What the card showed of the fields an import can change, to tell what was typed on it from
+     * what was only old (see SongEditor::save()).
+     *
+     * @var array<string, mixed>
+     */
+    #[Locked]
+    public array $shown = [];
 
     /**
      * Whether the player should start by itself: only right after moving to another song. Not public,
@@ -222,7 +232,7 @@ class Classify extends Page
     /** @return Collection<int, Song> */
     public function queueSongs(): Collection
     {
-        $songs = Song::query()->whereKey($this->queue)->get(['id', 'artist', 'title', 'energy', 'set_role', 'missing'])->keyBy('id');
+        $songs = Song::query()->whereKey($this->queue)->get(['id', 'artist', 'title', 'energy', 'set_role', 'color', 'missing'])->keyBy('id');
 
         return collect($this->queue)->map(fn (int $id): ?Song => $songs->get($id))->filter()->values();
     }
@@ -235,7 +245,10 @@ class Classify extends Page
             return false;
         }
 
-        app(SongEditor::class)->save($song, $this->form->getState());
+        $song = app(SongEditor::class)->save($song, $this->form->getState(), $this->shown);
+        // The card was built with the song as it was: fill and build it again, so the BPM and key
+        // are the saved ones and say where they come from now.
+        $this->fillCard($song);
         // The save button says "Guardado" for a second (see keys.blade.php).
         $this->dispatch('classify-saved');
 
@@ -261,10 +274,16 @@ class Classify extends Page
         $this->songId = $songId;
         $this->startsPlaying = $autoplay;
 
-        // The form and the page are built around the current song; rebuild them for the new one.
+        $this->fillCard($this->currentSong());
+    }
+
+    private function fillCard(?Song $song): void
+    {
+        // The form and the page are built around the current song; rebuild them for it.
         unset($this->cachedSchemas['form'], $this->cachedSchemas['content']);
 
-        $song = $this->currentSong();
-        $this->form->fill($song ? app(SongEditor::class)->formData($song) : []);
+        $state = $song ? app(SongEditor::class)->formData($song) : [];
+        $this->shown = Arr::only($state, SongEditor::IMPORTED);
+        $this->form->fill($state);
     }
 }

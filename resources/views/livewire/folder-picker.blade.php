@@ -1,7 +1,10 @@
 @php
     /** @var list<array{name: string, path: string}> $folders */
+    /** @var list<array{name: string, path: string}> $files */
     /** @var bool $hasParent */
     use App\Support\PathHtml;
+
+    $wanted = implode(', ', array_map(fn (string $extension): string => ".{$extension}", $extensions));
 @endphp
 
 <div class="app-picker">
@@ -23,7 +26,7 @@
     </div>
 
     <ul class="app-picker-list" wire:loading.class="app-picker-loading">
-        @forelse ($folders as $folder)
+        @foreach ($folders as $folder)
             <li wire:key="folder-{{ md5($folder['path']) }}">
                 <button type="button" class="app-picker-item" wire:click="open(@js($folder['path']))">
                     <x-filament::icon :icon="$hasParent ? 'heroicon-o-folder' : 'heroicon-o-server'" class="app-picker-icon" />
@@ -31,15 +34,36 @@
                     <x-filament::icon icon="heroicon-m-chevron-right" class="app-picker-chevron" />
                 </button>
             </li>
-        @empty
-            <li class="app-empty-line">{{ $hasParent ? 'Esta carpeta no tiene subcarpetas.' : 'No se encuentra ninguna unidad.' }}</li>
-        @endforelse
+        @endforeach
+
+        @foreach ($files as $file)
+            <li wire:key="file-{{ md5($file['path']) }}">
+                <button type="button" class="app-picker-item app-picker-file" wire:click="pick(@js($file['path']))">
+                    <x-filament::icon icon="heroicon-o-document-text" class="app-picker-icon" />
+                    <span class="app-picker-name">{{ $file['name'] }}</span>
+                </button>
+            </li>
+        @endforeach
+
+        @if ($folders === [] && $files === [])
+            <li class="app-empty-line">
+                @if (! $hasParent)
+                    No se encuentra ninguna unidad.
+                @else
+                    {{ $extensions === [] ? 'Esta carpeta no tiene subcarpetas.' : "Aquí no hay carpetas ni archivos {$wanted}." }}
+                @endif
+            </li>
+        @endif
     </ul>
 
     <div class="app-picker-foot">
-        <x-filament::button wire:click="choose" :disabled="! $hasParent" icon="heroicon-o-check">
-            Elegir esta carpeta
-        </x-filament::button>
-        <span class="app-picker-hint">Entra con un clic en la carpeta y pulsa «Elegir esta carpeta».</span>
+        @if ($extensions === [])
+            <x-filament::button wire:click="choose" :disabled="! $hasParent" icon="heroicon-o-check">
+                Elegir esta carpeta
+            </x-filament::button>
+            <span class="app-picker-hint">Entra con un clic en la carpeta y pulsa «Elegir esta carpeta».</span>
+        @else
+            <span class="app-picker-hint">Entra en la carpeta y haz clic en el archivo {{ $wanted }}.</span>
+        @endif
     </div>
 </div>

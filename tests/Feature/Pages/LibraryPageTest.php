@@ -89,6 +89,20 @@ it('saves the full card with the same form as Clasificar', function () {
         ->and($song->tags->pluck('name')->sort()->values()->all())->toBe(['Deep', 'Stepper']);
 });
 
+it('keeps what an import brought while the full card was open', function () {
+    $song = Song::factory()->create(['bpm' => 172, 'bpm_source' => 'tags']);
+    $page = Livewire::test(EditSong::class, ['record' => $song->getRouteKey()]);
+
+    Song::query()->whereKey($song->id)->update(['bpm' => 174, 'bpm_source' => 'rekordbox']);
+
+    $page->fillForm(['energy' => 4])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSchemaStateSet(['bpm' => 174.0]);
+
+    expect($song->fresh()->bpm)->toBe(174.0)->and($song->fresh()->bpm_source->value)->toBe('rekordbox');
+});
+
 it('validates the card', function () {
     $song = Song::factory()->create();
 
@@ -131,4 +145,26 @@ it('points to Escanear only when the library is empty', function () {
         ->searchTable('nadie')
         ->assertSee('Ningún tema coincide')
         ->assertDontSee('Escanear carpeta');
+});
+
+it('filters by the colour of rekordbox, including songs without one', function () {
+    $pink = Song::factory()->create(['color' => 'pink']);
+    $blue = Song::factory()->create(['color' => 'blue']);
+    $none = Song::factory()->create();
+
+    Livewire::test(ListSongs::class)
+        ->assertSeeHtml('aria-label="Color rosa"')
+        ->filterTable('color', ['pink', 'none'])
+        ->assertCanSeeTableRecords([$pink, $none])
+        ->assertCanNotSeeTableRecords([$blue]);
+});
+
+it('finds songs by their label', function () {
+    $found = Song::factory()->create(['artist' => 'Rova', 'label' => 'Sello Inventado', 'path' => 'C:\DNB\01.mp3', 'musical_key' => '8A']);
+    $other = Song::factory()->create(['artist' => 'Phibes', 'path' => 'C:\DNB\02.mp3', 'musical_key' => '8A']);
+
+    Livewire::test(ListSongs::class)
+        ->searchTable('inventado')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other]);
 });

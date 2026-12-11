@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Data\PresetExport;
+use App\Enums\RekordboxColor;
 use App\Enums\SetRole;
 use App\Models\FilterPreset;
 use App\Models\Genre;
@@ -17,6 +18,7 @@ use App\Services\PresetExporter;
 use App\Services\Settings;
 use App\Services\SongFilter;
 use App\Support\NameKey;
+use App\Support\Palette;
 use App\Support\Plural;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -106,6 +108,16 @@ class GeneratePlaylist extends Page
                             ->multiple()
                             ->options(SetRole::options())
                             ->colors(collect(SetRole::cases())->mapWithKeys(fn (SetRole $role): array => [$role->value => $role->getColor()])->all())
+                            ->inline()
+                            ->live(),
+                        ToggleButtons::make('colors')
+                            ->label('Color')
+                            ->multiple()
+                            ->options([...RekordboxColor::options(), SongFilter::NO_COLOR => 'Sin color'])
+                            ->colors(collect(RekordboxColor::cases())
+                                ->mapWithKeys(fn (RekordboxColor $color): array => [$color->value => Palette::rekordbox($color)])
+                                ->put(SongFilter::NO_COLOR, 'gray')
+                                ->all())
                             ->inline()
                             ->live(),
                         ...$this->tagFields(),
@@ -372,6 +384,7 @@ class GeneratePlaylist extends Page
         return [
             'genres' => [],
             'roles' => [],
+            'colors' => [],
             'tags' => $tags,
             'energy' => [1, 5],
             'song_year' => $bounds['song_year'],

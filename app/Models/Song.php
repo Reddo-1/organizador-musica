@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\RekordboxColor;
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Support\LocalPath;
 use Database\Factories\SongFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A track in the library. `path` is the file as Windows names it; the file itself is only ever
@@ -20,7 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 #[Fillable([
     'path', 'title', 'artist', 'genre_id', 'song_year', 'discovered_year', 'energy', 'set_role',
-    'bpm', 'musical_key', 'duration', 'notes', 'missing',
+    'bpm', 'musical_key', 'duration', 'notes', 'missing', 'bpm_source', 'key_source', 'label', 'color',
+    'rekordbox_comment', 'rekordbox_added_on',
 ])]
 class Song extends Model
 {
@@ -37,6 +41,10 @@ class Song extends Model
             'bpm' => 'float',
             'duration' => 'float',
             'missing' => 'boolean',
+            'bpm_source' => ValueSource::class,
+            'key_source' => ValueSource::class,
+            'color' => RekordboxColor::class,
+            'rekordbox_added_on' => 'date:Y-m-d',
         ];
     }
 
@@ -64,6 +72,12 @@ class Song extends Model
     public function playlists(): BelongsToMany
     {
         return $this->belongsToMany(Playlist::class)->withPivot('position');
+    }
+
+    /** @return HasMany<Cue, $this> */
+    public function cues(): HasMany
+    {
+        return $this->hasMany(Cue::class)->orderBy('start')->orderBy('hot_cue');
     }
 
     /** @return Collection<int, Tag> */
@@ -117,7 +131,7 @@ class Song extends Model
      * @param  list<string>  $columns
      */
     #[Scope]
-    protected function matchingText(Builder $query, string $text, array $columns = ['artist', 'title', 'musical_key', 'path']): void
+    protected function matchingText(Builder $query, string $text, array $columns = ['artist', 'title', 'musical_key', 'label', 'path']): void
     {
         $words = array_filter(str_getcsv((string) preg_replace('/\s+/u', ' ', $text), separator: ' ', escape: '\\'), filled(...));
         $grammar = $query->getQuery()->getGrammar();

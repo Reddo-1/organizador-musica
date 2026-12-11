@@ -13,6 +13,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -80,13 +81,22 @@ final class SongForm
                     Grid::make(['default' => 2, 'md' => 4])->schema([
                         TextInput::make('song_year')->label('Año de la canción')->integer()->minValue(1950)->maxValue($year),
                         TextInput::make('discovered_year')->label('Año de descubrimiento')->integer()->minValue(1950)->maxValue($year),
-                        TextInput::make('bpm')->label('BPM')->numeric()->minValue(50)->maxValue(250)->step(0.01),
+                        // The hint says where the figure comes from: one corrected by hand is kept by the
+                        // imports from rekordbox.
+                        TextInput::make('bpm')->label('BPM')->numeric()->minValue(50)->maxValue(250)->step(0.01)
+                            ->hint(fn (?Song $record): ?string => $record?->bpm_source?->label()),
                         TextInput::make('musical_key')
                             ->label('Key')
+                            ->hint(fn (?Song $record): ?string => $record?->key_source?->label())
                             ->maxLength(20)
                             ->datalist(collect(range(1, 12))->flatMap(fn (int $n): array => ["{$n}A", "{$n}B"])->all()),
                     ]),
                     Textarea::make('notes')->label('Notas')->rows(3)->maxLength(5000),
+                    TextEntry::make('rekordbox_comment')
+                        ->label('Comentario de rekordbox')
+                        ->state(fn (?Song $record): ?string => $record?->rekordbox_comment)
+                        ->visible(fn (?Song $record): bool => filled($record?->rekordbox_comment))
+                        ->extraAttributes(['class' => 'app-comment']),
                 ]),
         ];
     }

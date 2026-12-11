@@ -28,7 +28,11 @@
 
         <span class="app-dock-label" x-text="song?.label" x-bind:title="song?.label"></span>
 
-        <div class="app-wave" x-ref="wave" x-show="! failed"></div>
+        <div class="app-wavebox" x-show="! failed">
+            <div class="app-wave" x-ref="wave"></div>
+
+            @include('filament.songs.partials.cues', ['chips' => false])
+        </div>
 
         <span class="app-dock-failed app-warning" role="alert" x-show="failed" x-cloak>No se puede reproducir</span>
 

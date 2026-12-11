@@ -1,1 +1,1 @@
-@livewire($picker, ['target' => $target, 'start' => $start], key('folder-picker-'.$target))
+@livewire($picker, ['target' => $target, 'start' => $start, 'extensions' => $extensions], key('folder-picker-'.$target))

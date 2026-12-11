@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SetRole;
+use App\Enums\ValueSource;
 use App\Models\Genre;
 use App\Models\Song;
 use App\Models\Tag;
@@ -153,10 +154,22 @@ final class LegacyImporter
                 'missing' => (bool) ($row->falta ?? false),
             ];
 
+            // The Python version's BPM and key count as the tags': rekordbox replaces them.
+            $fields['bpm_source'] = $fields['bpm'] === null ? null : ValueSource::Tags;
+            $fields['key_source'] = $fields['musical_key'] === null ? null : ValueSource::Tags;
+
             $key = LocalPath::key($path);
 
             if (isset($existing[$key])) {
                 $song = Song::query()->findOrFail($existing[$key]);
+
+                // Run again, it leaves what rekordbox or a correction by hand put since.
+                foreach (['bpm' => 'bpm_source', 'musical_key' => 'key_source'] as $field => $source) {
+                    if (in_array($song->{$source}, [ValueSource::Rekordbox, ValueSource::Manual], true)) {
+                        unset($fields[$field], $fields[$source]);
+                    }
+                }
+
                 $song->update($fields);
                 $updated++;
             } else {

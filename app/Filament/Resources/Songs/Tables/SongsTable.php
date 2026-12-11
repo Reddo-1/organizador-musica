@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Songs\Tables;
 
+use App\Enums\RekordboxColor;
 use App\Enums\SetRole;
 use App\Filament\Pages\Scan;
 use App\Models\Genre;
@@ -9,6 +10,7 @@ use App\Models\Song;
 use App\Models\Tag;
 use App\Services\SongEditor;
 use App\Services\TagManager;
+use App\Support\ColorDot;
 use App\Support\Palette;
 use App\Support\PathHtml;
 use App\Support\Plural;
@@ -42,7 +44,7 @@ final class SongsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['genre', 'tags']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['genre', 'tags', 'cues']))
             ->columns([
                 ViewColumn::make('listen')
                     ->label('')
@@ -67,7 +69,7 @@ final class SongsTable
                 TextColumn::make('title')
                     ->label('Título')
                     // The format tells apart the MP3 and the AIFF of the same song.
-                    ->formatStateUsing(fn (Song $record): HtmlString => new HtmlString(e($record->title).' <span class="app-format">'.e(strtoupper($record->extension())).'</span>'))
+                    ->formatStateUsing(fn (Song $record): HtmlString => new HtmlString(ColorDot::render($record->color).e($record->title).' <span class="app-format">'.e(strtoupper($record->extension())).'</span>'))
                     ->searchable()
                     ->sortable()
                     ->width('18rem')
@@ -81,6 +83,17 @@ final class SongsTable
                     ->sortable()
                     ->placeholder('—')
                     ->width('9rem')
+                    ->visibleFrom('md')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                // The record label, from rekordbox: off until it is asked for.
+                TextColumn::make('label')
+                    ->label('Sello')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('—')
+                    ->width('10rem')
+                    ->wrap()
+                    ->lineClamp(2)
                     ->visibleFrom('md')
                     ->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('tags')
@@ -144,7 +157,7 @@ final class SongsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('artist')->orderBy('title'))
-            ->searchPlaceholder('Artista, título, key o ruta')
+            ->searchPlaceholder('Tema, sello, key o ruta')
             // Ignoring case and accents ("cancion" finds "Canción"), which the columns' own search does not.
             ->searchUsing(fn (Builder $query, string $search): Builder => $query->matchingText($search))
             ->filters(self::filters())
@@ -221,6 +234,11 @@ final class SongsTable
                 ->multiple()
                 ->options(['none' => 'Sin rol', ...SetRole::options()])
                 ->query(fn (Builder $query, array $data) => self::nullableIn($query, 'set_role', $data['values'] ?? [])),
+            SelectFilter::make('color')
+                ->label('Color')
+                ->multiple()
+                ->options(['none' => 'Sin color', ...RekordboxColor::options()])
+                ->query(fn (Builder $query, array $data) => self::nullableIn($query, 'color', $data['values'] ?? [])),
             SelectFilter::make('genre_id')
                 ->label('Género')
                 ->multiple()

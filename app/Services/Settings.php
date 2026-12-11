@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Data\RekordboxImportResult;
 use App\Data\ScanResult;
 use App\Models\Setting;
 use App\Support\LocalPath;
@@ -23,6 +24,11 @@ final class Settings
 
     /** The summary of the last scan, so Escanear still shows it after a reload. */
     public const LAST_SCAN = 'last_scan';
+
+    public const REKORDBOX_XML = 'rekordbox_xml';
+
+    /** The summary of the last import of rekordbox's XML, so Ajustes keeps showing it. */
+    public const LAST_REKORDBOX_IMPORT = 'last_rekordbox_import';
 
     /** @var array<string, string|null>|null */
     private ?array $values = null;
@@ -89,6 +95,37 @@ final class Settings
     public function setLastScan(ScanResult $result): void
     {
         $this->put(self::LAST_SCAN, json_encode(
+            ['result' => $result->toArray(), 'at' => now()->toIso8601String()],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        ));
+    }
+
+    /** The XML rekordbox exports its collection to; null until one is chosen. */
+    public function rekordboxXml(): ?string
+    {
+        return $this->filled(self::REKORDBOX_XML);
+    }
+
+    public function setRekordboxXml(?string $file): void
+    {
+        $this->put(self::REKORDBOX_XML, filled($file) ? LocalPath::toStored(trim($file)) : null);
+    }
+
+    /** @return array{result: RekordboxImportResult, at: CarbonImmutable}|null */
+    public function lastRekordboxImport(): ?array
+    {
+        $value = json_decode((string) $this->get(self::LAST_REKORDBOX_IMPORT), true);
+
+        if (! is_array($value) || ! isset($value['result'], $value['at'])) {
+            return null;
+        }
+
+        return ['result' => RekordboxImportResult::fromArray($value['result']), 'at' => CarbonImmutable::parse($value['at'])];
+    }
+
+    public function setLastRekordboxImport(RekordboxImportResult $result): void
+    {
+        $this->put(self::LAST_REKORDBOX_IMPORT, json_encode(
             ['result' => $result->toArray(), 'at' => now()->toIso8601String()],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         ));

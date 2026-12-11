@@ -290,3 +290,20 @@ describe('Exportar todas', function () {
             ->assertNotified('No se escribió ningún archivo');
     });
 });
+
+it('filters by the colour of rekordbox, and a preset keeps it', function () {
+    Song::query()->orderBy('id')->limit(4)->get()->each(fn (Song $song) => $song->update(['color' => 'pink']));
+
+    $page = Livewire::test(GeneratePlaylist::class)
+        ->set('data.colors', ['pink'])
+        ->assertSeeInOrder(['4', 'de', '30'])
+        ->callAction('savePreset', data: ['name' => 'Rosas'])
+        ->set('data.colors', ['none'])
+        ->assertSeeInOrder(['26', 'de', '30']);
+
+    $preset = FilterPreset::sole();
+
+    expect($preset->filters['colors'])->toBe(['pink']);
+
+    $page->set('preset', $preset->id)->assertSet('data.colors', ['pink']);
+});

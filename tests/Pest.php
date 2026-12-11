@@ -54,6 +54,58 @@ function removeTemporaryFolders(): void
     $GLOBALS['temporaryFolders'] = [];
 }
 
+/** The Location rekordbox writes for a path: "C:\Música\a b.mp3" → "file://localhost/C:/M%C3%BAsica/a%20b.mp3". */
+function rekordboxLocation(string $path): string
+{
+    $encoded = implode('/', array_map('rawurlencode', explode('/', ltrim(str_replace('\\', '/', $path), '/'))));
+
+    return 'file://localhost/'.preg_replace('/^([A-Za-z])%3A/', '$1:', $encoded);
+}
+
+/**
+ * An invented collection exported by rekordbox. Each track is its "path" (or a raw "Location"),
+ * the attributes of TRACK, and its "cues" as attributes of POSITION_MARK.
+ *
+ * @param  list<array<string, mixed>>  $tracks
+ * @return string The file, in a folder that is deleted after the test.
+ */
+function rekordboxXml(array $tracks): string
+{
+    $document = new DOMDocument('1.0', 'UTF-8');
+    $root = $document->appendChild($document->createElement('DJ_PLAYLISTS'));
+    $root->setAttribute('Version', '1.0.0');
+    $collection = $root->appendChild($document->createElement('COLLECTION'));
+    $collection->setAttribute('Entries', (string) count($tracks));
+
+    foreach ($tracks as $number => $track) {
+        $node = $collection->appendChild($document->createElement('TRACK'));
+        $node->setAttribute('TrackID', (string) ($number + 1));
+        $node->setAttribute('Location', $track['Location'] ?? rekordboxLocation($track['path']));
+
+        foreach (array_diff_key($track, array_flip(['path', 'Location', 'cues'])) as $name => $value) {
+            $node->setAttribute($name, (string) $value);
+        }
+
+        foreach ($track['cues'] ?? [] as $cue) {
+            $mark = $node->appendChild($document->createElement('POSITION_MARK'));
+
+            foreach ($cue as $name => $value) {
+                $mark->setAttribute($name, (string) $value);
+            }
+        }
+    }
+
+    // The playlists only point at tracks of the collection: they are not tracks.
+    $playlists = $root->appendChild($document->createElement('PLAYLISTS'));
+    $node = $playlists->appendChild($document->createElement('NODE'));
+    $node->appendChild($document->createElement('TRACK'))->setAttribute('Key', '1');
+
+    $file = temporaryFolder().DIRECTORY_SEPARATOR.'rekordbox.xml';
+    $document->save($file);
+
+    return $file;
+}
+
 /** A connection to the "postgres" database of the server, from where other databases are created and dropped. */
 function maintenanceConnection(): Connection
 {

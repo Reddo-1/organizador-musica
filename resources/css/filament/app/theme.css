@@ -808,6 +808,7 @@
     min-width: 0;
     height: 4.5rem;
     cursor: pointer;
+    isolation: isolate;
 
     &.is-late {
         animation: app-wave-in 150ms var(--app-ease);
@@ -818,6 +819,125 @@
     from {
         opacity: 0.25;
     }
+}
+
+/* The cues of rekordbox over the waveform (SPEC §5.12): hot cues are lettered chips with a line
+   down the wave, memory cues a small triangle, loops a band. The colour is the one set there. */
+.app-wavebox {
+    --cue-strip: 0px;
+    position: relative;
+    min-width: 0;
+
+    /* The chips have a strip of their own, so they neither cover the wave nor take its clicks. */
+    &.has-cues {
+        --cue-strip: 1.5rem;
+        padding-top: var(--cue-strip);
+    }
+}
+
+.app-cues,
+.app-cue {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.app-cue {
+    animation: app-cue-in 150ms var(--app-ease);
+}
+
+@keyframes app-cue-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.app-cue-line,
+.app-cue-span {
+    position: absolute;
+    top: var(--cue-strip);
+    bottom: 0;
+    left: var(--at);
+}
+
+.app-cue-line {
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--cue, var(--app-text));
+}
+
+.app-cue-span {
+    width: var(--span);
+    background-color: color-mix(in srgb, var(--cue, var(--app-text)) 22%, transparent);
+}
+
+/* A 24px target centred on the cue. */
+.app-cue-mark {
+    position: absolute;
+    top: 0;
+    left: var(--at);
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: -0.75rem;
+    border-radius: 0.375rem;
+    pointer-events: auto;
+    transition: transform var(--app-fast) var(--app-ease);
+
+    @media (hover: hover) {
+        &:hover {
+            z-index: 3;
+            transform: scale(1.15);
+        }
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        z-index: 3;
+        outline: 2px solid var(--primary-500);
+    }
+}
+
+.app-cue-chip {
+    min-width: 1.125rem;
+    border-radius: 0.25rem;
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.125rem;
+    text-align: center;
+    background-color: var(--cue, var(--app-text));
+    color: var(--cue-ink, var(--app-surface));
+}
+
+/* A hot cue often shares its spot with a memory cue: the letter stays on top. */
+.app-cue.is-hot .app-cue-mark {
+    z-index: 2;
+}
+
+.app-cue:not(.is-hot) .app-cue-mark {
+    align-items: end;
+
+    &::after {
+        content: '';
+        border-inline: 0.3125rem solid transparent;
+        border-top: 0.4375rem solid var(--cue, var(--app-muted));
+    }
+}
+
+/* On the card the triangle is all a memory cue needs; the dock, which has no marks to press, draws
+   it as a short tick at the foot of the wave. */
+.app-player .app-cue:not(.is-hot) .app-cue-line {
+    display: none;
+}
+
+.app-dock .app-cue:not(.is-hot) .app-cue-line {
+    top: 65%;
 }
 
 .app-player-controls {
@@ -993,6 +1113,12 @@
     color: var(--app-muted);
 }
 
+.app-player-source {
+    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    color: var(--app-muted);
+}
+
 .app-player-meta {
     display: flex;
     min-width: 0;
@@ -1091,8 +1217,11 @@
         height: 2.5rem;
     }
 
-    & .app-wave {
+    & .app-wavebox {
         flex: 1 1 0;
+    }
+
+    & .app-wave {
         height: 2rem;
     }
 
@@ -1204,6 +1333,72 @@
     vertical-align: 0.1em;
     color: var(--app-muted);
     box-shadow: inset 0 0 0 1px var(--app-rule-strong);
+}
+
+/* The track colour of rekordbox: a dot before the title, named for screen readers. */
+.app-dot {
+    display: inline-block;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-end: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--color-600);
+    vertical-align: 0.05em;
+}
+
+.dark .app-dot {
+    background-color: var(--color-400);
+}
+
+.app-player-title .app-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-inline-end: 0.5rem;
+    vertical-align: 0.1em;
+}
+
+/* A comment from rekordbox can be one long run without spaces. */
+.app-comment,
+.app-comment * {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+/* «rekordbox» in Ajustes: what the last import changed, one figure per line. */
+.app-rekordbox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.app-rekordbox-when {
+    font-size: 0.8125rem;
+    color: var(--app-muted);
+}
+
+.app-facts {
+    font-size: 0.8125rem;
+
+    & > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        border-top: 1px solid var(--app-rule);
+        padding-block: 0.375rem;
+    }
+
+    & dt {
+        min-width: 0;
+        color: var(--app-muted);
+    }
+
+    & dd {
+        flex: none;
+        font-weight: 500;
+        color: var(--app-text);
+    }
 }
 
 /* Compact tables (SPEC §6): 8px between columns instead of 12. Filament pads the content inside
